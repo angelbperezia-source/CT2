@@ -256,8 +256,12 @@ function hideAllViews() {
 function showDashboardView() {
   hideAllViews();
   const has = getPositions().length > 0;
-  summaryGrid.hidden = !has; dashboardGrid.hidden = !has; summaryEmpty.hidden = has;
-  $(".allocation-panel").hidden = false; $(".assets-panel").hidden = true;
+  summaryGrid.hidden = !has;
+  dashboardGrid.hidden = false;
+  summaryEmpty.hidden = has;
+  $(".chart-panel").hidden = !has;
+  $(".allocation-panel").hidden = !has;
+  $(".assets-panel").hidden = true;
   pageTitle.textContent = "Resumen cripto";
   renderAll();
 }
@@ -797,37 +801,77 @@ async function updateCryptoNews() {
     const payload = await response.json();
     if (payload.status !== "ok") throw new Error(payload.message || "Feed no disponible");
     const articles = payload.items?.slice(0, 4) || [];
+    const summaryList = document.querySelector("#crypto-news-list");
+    const summaryStatus = document.querySelector("#crypto-news-status");
+    if (summaryList) summaryList.replaceChildren();
+    if (summaryStatus) {
+      summaryStatus.textContent = "Actualizado";
+      summaryStatus.classList.add("updated");
+    }
+    if (!articles.length) {
+      if (summaryStatus) summaryStatus.textContent = "Sin noticias";
+      if (summaryList) summaryList.innerHTML = '<div class="crypto-news-loading">No hay noticias disponibles en este momento.</div>';
+    }
 
     articles.forEach((article) => {
       const newsId = article.guid || article.link || article.title;
-      if (document.querySelector(`[data-news-id="${CSS.escape(newsId)}"]`)) return;
+      if (!document.querySelector(`[data-news-id="${CSS.escape(newsId)}"]`)) {
+        const item = document.createElement("article");
+        item.className = "notification-item";
+        item.dataset.category = "news";
+        item.dataset.newsId = String(newsId);
+        item.innerHTML = `
+          <span class="notification-symbol news">N</span>
+          <div>
+            <strong></strong>
+            <p></p>
+            <time></time>
+          </div>
+        `;
+        item.querySelector("strong").textContent = article.title || "Noticia cripto";
+        item.querySelector("p").textContent = article.description
+          ? `${article.description.replace(/<[^>]*>/g, "").slice(0, 120)}${article.description.replace(/<[^>]*>/g, "").length > 120 ? "..." : ""}`
+          : "Consulta la fuente original para conocer los detalles.";
+        item.querySelector("time").textContent = article.author
+          ? `${article.author} · ${new Date(article.pubDate).toLocaleDateString("es-ES")}`
+          : "Noticia reciente";
+        item.addEventListener("click", () => {
+          if (article.link) window.open(article.link, "_blank", "noopener,noreferrer");
+        });
+        notificationsList.append(item);
+      }
 
-      const item = document.createElement("article");
-      item.className = "notification-item";
-      item.dataset.category = "news";
-      item.dataset.newsId = String(newsId);
-      item.innerHTML = `
-        <span class="notification-symbol news">N</span>
-        <div>
-          <strong></strong>
-          <p></p>
-          <time></time>
-        </div>
-      `;
-      item.querySelector("strong").textContent = article.title || "Noticia cripto";
-      item.querySelector("p").textContent = article.description
-        ? `${article.description.replace(/<[^>]*>/g, "").slice(0, 120)}${article.description.replace(/<[^>]*>/g, "").length > 120 ? "..." : ""}`
-        : "Consulta la fuente original para conocer los detalles.";
-      item.querySelector("time").textContent = article.author
-        ? `${article.author} · ${new Date(article.pubDate).toLocaleDateString("es-ES")}`
-        : "Noticia reciente";
-      item.addEventListener("click", () => {
-        if (article.link) window.open(article.link, "_blank", "noopener,noreferrer");
-      });
-      notificationsList.append(item);
+      if (summaryList) {
+        const summaryItem = document.createElement("a");
+        summaryItem.className = "crypto-news-item";
+        summaryItem.href = article.link || "https://www.coindesk.com/";
+        summaryItem.target = "_blank";
+        summaryItem.rel = "noopener noreferrer";
+        summaryItem.innerHTML = `
+          <span>N</span>
+          <div>
+            <strong></strong>
+            <p></p>
+            <time></time>
+          </div>
+        `;
+        summaryItem.querySelector("strong").textContent = article.title || "Noticia cripto";
+        summaryItem.querySelector("p").textContent = article.description
+          ? article.description.replace(/<[^>]*>/g, "").slice(0, 145)
+          : "Consulta la fuente original para conocer los detalles.";
+        const pubDate = new Date(article.pubDate);
+        summaryItem.querySelector("time").textContent = Number.isNaN(pubDate.getTime())
+          ? "Noticia reciente"
+          : pubDate.toLocaleDateString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+        summaryList.append(summaryItem);
+      }
     });
   } catch (error) {
     liveStatus.title = `${liveStatus.title || ""} · Noticias no disponibles`;
+    const summaryList = document.querySelector("#crypto-news-list");
+    const summaryStatus = document.querySelector("#crypto-news-status");
+    if (summaryStatus) summaryStatus.textContent = "Sin conexión";
+    if (summaryList) summaryList.innerHTML = '<div class="crypto-news-loading">No se pudieron cargar las noticias en este momento.</div>';
   }
 }
 

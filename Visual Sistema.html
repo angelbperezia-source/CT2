@@ -69,6 +69,10 @@
         align-items: center;
         gap: 8px;
       }
+      .hud-btn-back {
+        border-color: rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.06);
+      }
       .hud-btn {
         border: 1px solid rgba(173, 255, 47, 0.32);
         background: rgba(173, 255, 47, 0.08);
@@ -269,6 +273,8 @@
         .hud-legend { gap: 10px; padding: 7px 12px; font-size: 9px; }
         .hud-brand { font-size: 15px; }
         .hud-btn { font-size: 9px; padding: 7px 9px; }
+        .hud-btn-back { font-size: 0; width: 34px; height: 34px; padding: 0; }
+        .hud-btn-back::before { content: "←"; font-size: 15px; }
       }
     </style>
   </head>
@@ -279,6 +285,7 @@
         <span>CoinB</span>
       </div>
       <div class="hud-controls">
+        <button class="hud-btn hud-btn-back" id="btn-home" type="button" aria-label="Volver al inicio">Volver al inicio</button>
         <button class="hud-btn active" id="btn-solar" type="button">Sistema Solar</button>
         <button class="hud-btn" id="btn-explore" type="button">Explorar Galaxia</button>
         <button class="hud-btn" id="btn-reset" type="button">Centrar</button>
@@ -419,6 +426,12 @@
       const btnSolar = document.getElementById("btn-solar");
       const btnExplore = document.getElementById("btn-explore");
       const btnReset = document.getElementById("btn-reset");
+      const btnHome = document.getElementById("btn-home");
+
+      btnHome.addEventListener("click", () => {
+        sessionStorage.setItem("coinb-return-view", "Resumen");
+        window.location.href = "index.html";
+      });
 
       btnSolar.addEventListener("click", () => {
         targetZoom = 1;
