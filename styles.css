@@ -858,7 +858,7 @@ h1 { letter-spacing: -1.5px; text-shadow: 0 0 24px rgba(173,255,47,.06); }
 .live-status.online i { background: var(--purple); box-shadow: 0 0 8px var(--purple); }
 .live-status.offline i { background: var(--red); box-shadow: 0 0 8px var(--red); }
 
-/* ===== Coinly v2 · capa futurista ===== */
+/* ===== CoinB v2 · capa futurista ===== */
 h1, .brand, .hero-balance, .chart-value strong, .panel-header h2 { font-family: "Orbitron", "Manrope", sans-serif; letter-spacing: .5px; }
 h1 { font-size: 24px; text-shadow: 0 0 18px var(--market-glow, rgba(173,255,47,.3)); }
 .panel, .hero-card, .metric-card, .market-chart-panel, .market-table-panel, .operation-form-card, .modal {
@@ -869,8 +869,8 @@ h1 { font-size: 24px; text-shadow: 0 0 18px var(--market-glow, rgba(173,255,47,.
 body.theme-light .panel, body.theme-light .hero-card, body.theme-light .metric-card, body.theme-light .market-chart-panel,
 body.theme-light .market-table-panel, body.theme-light .operation-form-card, body.theme-light .modal { background: rgba(255,255,255,.88) !important; }
 .hero-card::before, .panel::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--purple) 14%, transparent) 50%, transparent 60%) -200% 0 / 200% 100% no-repeat; animation: coinly-scan 7s linear infinite; }
-@keyframes coinly-scan { to { background-position: 200% 0; } }
+  background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--purple) 14%, transparent) 50%, transparent 60%) -200% 0 / 200% 100% no-repeat; animation: coinb-scan 7s linear infinite; }
+@keyframes coinb-scan { to { background-position: 200% 0; } }
 .hero-balance { text-shadow: 0 0 22px var(--market-glow, rgba(173,255,47,.4)); }
 .primary-button { box-shadow: 0 0 18px var(--market-glow, rgba(173,255,47,.35)); color: #04110a; transition: transform .15s, box-shadow .2s; }
 .primary-button:hover { transform: translateY(-1px); box-shadow: 0 0 28px var(--purple); }
@@ -879,11 +879,11 @@ body.theme-light .market-table-panel, body.theme-light .operation-form-card, bod
 .market-coin-row:hover, .operation-row:hover { transform: translateX(3px); }
 .line-chart .line { filter: drop-shadow(0 0 6px var(--purple)); }
 .donut { box-shadow: 0 0 30px -4px var(--market-glow, rgba(173,255,47,.4)); }
-.live-status.online i { animation: coinly-pulse 1.6s ease-in-out infinite; }
-@keyframes coinly-pulse { 0%,100% { box-shadow: 0 0 0 0 var(--purple); } 50% { box-shadow: 0 0 0 7px transparent; } }
+.live-status.online i { animation: coinb-pulse 1.6s ease-in-out infinite; }
+@keyframes coinb-pulse { 0%,100% { box-shadow: 0 0 0 0 var(--purple); } 50% { box-shadow: 0 0 0 7px transparent; } }
 .toast.error { border-color: var(--red); color: var(--red); background: #1a0b10; }
-.market-view .market-coin-row { animation: coinly-in .35s ease both; }
-@keyframes coinly-in { from { opacity: 0; transform: translateY(6px); } }
+.market-view .market-coin-row { animation: coinb-in .35s ease both; }
+@keyframes coinb-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 
 @media(max-width:760px){
@@ -893,3 +893,9 @@ body.theme-light .market-table-panel, body.theme-light .operation-form-card, bod
   .brand-mark{width:38px;height:38px}
   body.theme-light .brand-mark{border:1px solid #dce5df}
 }
+
+.completion-modal{text-align:center;padding:32px 24px 24px}
+.completion-icon{width:58px;height:58px;display:grid;place-items:center;margin:0 auto 18px;border:1px solid var(--purple);border-radius:50%;color:#081006;background:var(--purple);font-size:26px;font-weight:900;box-shadow:0 0 28px var(--market-glow,rgba(173,255,47,.35))}
+.completion-modal h2{margin:6px 0 10px;font-size:20px}
+.completion-modal>p:not(.panel-kicker){margin:0 auto 20px;max-width:320px;color:#8e9d95;font-size:13px;line-height:1.6}
+.completion-button{width:100%;font-size:11px}

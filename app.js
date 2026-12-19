@@ -1,4 +1,4 @@
-/* ===== Coinly v2 · logica robusta ===== */
+/* ===== CoinB v2 · logica robusta ===== */
 const $ = (selector, root = document) => root.querySelector(selector);
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const num = (value) => (Number.isFinite(value) ? value : 0);
@@ -6,6 +6,30 @@ const store = {
   get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} },
 };
+
+const legacyStorageNames = [
+  ["coinly-v2-ops", "coinb-v2-ops"],
+  ["coinly-v2-prices", "coinb-v2-prices"],
+  ["coinly-v2-history", "coinb-v2-history"],
+  ["coinly-v2-hidden", "coinb-v2-hidden"],
+  ["coinly-market-cache", "coinb-market-cache"],
+  ["coinly-theme", "coinb-theme"],
+];
+legacyStorageNames.forEach(([oldKey, newKey]) => {
+  try {
+    const oldValue = localStorage.getItem(oldKey);
+    if (oldValue !== null && localStorage.getItem(newKey) === null) localStorage.setItem(newKey, oldValue);
+  } catch {}
+});
+
+try {
+  Object.keys(localStorage).forEach((key) => {
+    if (key.startsWith("coinly-")) {
+      const newKey = key.replace("coinly-", "coinb-");
+      if (localStorage.getItem(newKey) === null) localStorage.setItem(newKey, localStorage.getItem(key));
+    }
+  });
+} catch {}
 
 const COINS = {
   "Bitcoin (BTC)": { id: "bitcoin", symbol: "BTC", name: "Bitcoin", color: "#f7931a" },
@@ -28,11 +52,11 @@ const operationsList = $("#operations-list");
 
 const validOp = (op) => op && (op.type === "Comprar" || op.type === "Vender") && COINS[op.asset] &&
   [op.amount, op.price, op.qty].every((v) => Number.isFinite(v) && v > 0);
-let operations = store.get("coinly-v2-ops", []).filter(validOp); // la mas nueva primero
-let prices = store.get("coinly-v2-prices", {});
+let operations = store.get("coinb-v2-ops", []).filter(validOp); // la mas nueva primero
+let prices = store.get("coinb-v2-prices", {});
 let changes = {};
-let history = store.get("coinly-v2-history", []).filter((p) => Number.isFinite(p?.t) && Number.isFinite(p?.v));
-let balanceHidden = store.get("coinly-v2-hidden", false) === true;
+let history = store.get("coinb-v2-history", []).filter((p) => Number.isFinite(p?.t) && Number.isFinite(p?.v));
+let balanceHidden = store.get("coinb-v2-hidden", false) === true;
 let currentPage = "Resumen";
 let chartDays = 30;
 
@@ -82,7 +106,7 @@ function placeOrder(type, asset, amount) {
     if (qty > held.qty * 1.000001) return { ok: false, msg: `Solo tenes ${formatStoredUsd(held.qty * price)} en ${coin.symbol}` };
   }
   operations.unshift({ type, asset, amount, price, qty, date: new Date().toISOString() });
-  store.set("coinly-v2-ops", operations);
+  store.set("coinb-v2-ops", operations);
   recordSnapshot(true);
   return { ok: true, qty, price };
 }
@@ -105,7 +129,22 @@ function submitOrder(form, after) {
   form.reset();
   after?.();
   afterChange();
+  showWelcomeMessage(type, asset);
 }
+
+function showWelcomeMessage(type, asset) {
+  const welcomeModal = $("#welcome-modal");
+  $("#welcome-message").textContent =
+    `${type} de ${COINS[asset].name} finalizada. Gracias por sumarte a este mundo; cada paso cuenta para construir tu futuro financiero.`;
+  welcomeModal.hidden = false;
+}
+
+$("#close-welcome").addEventListener("click", () => {
+  $("#welcome-modal").hidden = true;
+});
+$("#welcome-modal").addEventListener("click", (event) => {
+  if (event.target === event.currentTarget) $("#welcome-modal").hidden = true;
+});
 
 /* ---------- Render ---------- */
 function setText(selector, text) { const el = $(selector); if (el) el.textContent = text; }
@@ -178,7 +217,7 @@ function recordSnapshot(force = false) {
   if (last && now - last.t < 30000 && !force) return;
   if (last && now - last.t < 30000) last.v = t.value; else history.push({ t: now, v: t.value });
   history = history.slice(-600);
-  store.set("coinly-v2-history", history);
+  store.set("coinb-v2-history", history);
 }
 
 function drawPortfolioChart() {
@@ -204,7 +243,7 @@ function setPrices(data) {
     if (Number.isFinite(v?.usd) && v.usd > 0) prices[id] = v.usd;
     if (Number.isFinite(v?.usd_24h_change)) changes[id] = v.usd_24h_change;
   });
-  store.set("coinly-v2-prices", prices);
+  store.set("coinb-v2-prices", prices);
   recordSnapshot();
   renderAll();
 }
@@ -271,7 +310,7 @@ tradeForm.addEventListener("submit", (e) => { e.preventDefault(); submitOrder(tr
 $("#operations-form").addEventListener("submit", (e) => { e.preventDefault(); submitOrder(e.target); });
 $("#operations-create").addEventListener("click", () => { $("#operations-form").elements.amount.focus(); });
 
-$("#toggle-balance").addEventListener("click", () => { balanceHidden = !balanceHidden; store.set("coinly-v2-hidden", balanceHidden); renderAll(); });
+$("#toggle-balance").addEventListener("click", () => { balanceHidden = !balanceHidden; store.set("coinb-v2-hidden", balanceHidden); renderAll(); });
 document.querySelectorAll(".range-tabs button").forEach((button) => {
   button.addEventListener("click", () => {
     document.querySelectorAll(".range-tabs button").forEach((b) => b.classList.remove("active"));
@@ -334,7 +373,7 @@ async function loadMarket(mode = "more") {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const coins = await response.json();
     if (!Array.isArray(coins)) throw new Error("Respuesta invalida");
-    if (page === 1) store.set("coinly-market-cache", coins);
+    if (page === 1) store.set("coinb-market-cache", coins);
     const byId = new Map(marketCoins.map((coin) => [coin.id, coin]));
     coins.forEach((coin) => byId.set(coin.id, coin));
     marketCoins = [...byId.values()];
@@ -342,7 +381,7 @@ async function loadMarket(mode = "more") {
     renderMarket();
   } catch (error) {
     if (!marketCoins.length) {
-      const cached = store.get("coinly-market-cache", []);
+      const cached = store.get("coinb-market-cache", []);
       if (cached.length) { marketCoins = cached; marketPage = 2; renderMarket(); }
       else marketList.innerHTML = `<div class="market-loading">No se pudo cargar el mercado. ${esc(error.message)}</div>`;
     }
@@ -433,7 +472,7 @@ async function selectMarketCoin(coinId) {
 
 let candleRequest = 0;
 async function loadCandles(coinId) {
-  const request = ++candleRequest, days = selectedChartDays, cacheKey = `coinly-ohlc-${coinId}-${days}`;
+  const request = ++candleRequest, days = selectedChartDays, cacheKey = `coinb-ohlc-${coinId}-${days}`;
   const box = document.querySelector("#chart-loading");
   box.textContent = "Cargando velas...";
   box.classList.remove("hidden");
@@ -541,13 +580,13 @@ document.querySelectorAll(".chart-ranges button").forEach((button) => {
 
 window.addEventListener("resize", () => {
   if (!selectedCoinId) return;
-  const cached = store.get(`coinly-ohlc-${selectedCoinId}-${selectedChartDays}`, []);
+  const cached = store.get(`coinb-ohlc-${selectedCoinId}-${selectedChartDays}`, []);
   if (cached.length) drawCandlesticks(cached);
 });
 
 const liveStatus = document.querySelector("#live-status");
 const themeToggle = document.querySelector("#theme-toggle");
-const savedTheme = store.get("coinly-theme", null);
+const savedTheme = store.get("coinb-theme", null);
 const initialTheme = savedTheme || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
 document.body.classList.add(`theme-${initialTheme}`);
 document.body.classList.add("market-bull");
@@ -556,7 +595,7 @@ themeToggle.addEventListener("click", () => {
   const nextTheme = document.body.classList.contains("theme-light") ? "dark" : "light";
   document.body.classList.remove("theme-light", "theme-dark");
   document.body.classList.add(`theme-${nextTheme}`);
-  store.set("coinly-theme", nextTheme);
+  store.set("coinb-theme", nextTheme);
   document.querySelector('meta[name="theme-color"]').setAttribute("content", nextTheme === "light" ? "#edf1ee" : "#05070a");
 });
 
@@ -777,14 +816,15 @@ const isStandalone = window.matchMedia("(display-mode: standalone)").matches || 
 const isAppleMobile = /iPad|iPhone|iPod/.test(window.navigator.userAgent) ||
   (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
 
-if (!isStandalone) {
+if (isStandalone) {
+  installButton.hidden = true;
+} else {
+  installButton.hidden = false;
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferredInstallPrompt = event;
     installButton.hidden = false;
   });
-
-  if (isAppleMobile) installButton.hidden = false;
 }
 
 installButton.addEventListener("click", async () => {
@@ -798,12 +838,14 @@ installButton.addEventListener("click", async () => {
 
   if (isAppleMobile) {
     showToast("En Safari: pulsa Compartir y luego «Agregar a inicio»");
+  } else {
+    showToast("Abre el menu del navegador y elige «Instalar aplicación»");
   }
 });
 
 window.addEventListener("appinstalled", () => {
   installButton.hidden = true;
-  showToast("Coinly instalada correctamente");
+  showToast("CoinB instalada correctamente");
 });
 
 if ("serviceWorker" in navigator) {
