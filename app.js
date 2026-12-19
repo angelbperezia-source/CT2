@@ -865,17 +865,23 @@ go("Resumen");
   document.body.prepend(canvas);
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mobile = window.matchMedia("(max-width: 760px)").matches;
+  const reduce = mobile || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) {
+    canvas.remove();
+    return;
+  }
   const VX = [0, 1, 2, 3, 4, 5].map((i) => Math.cos(Math.PI / 6 + (i * Math.PI) / 3));
   const VY = [0, 1, 2, 3, 4, 5].map((i) => Math.sin(Math.PI / 6 + (i * Math.PI) / 3));
   let W, H, R, hexes = [], ripples = [], color = "#adff2f", bear = false, light = false, last = 0;
+  let lastFrame = 0;
 
   function build() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     W = window.innerWidth; H = window.innerHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    R = W < 760 ? 22 : 32;
+    R = W < 760 ? 28 : 38;
     const w = Math.sqrt(3) * R, h = 1.5 * R;
     hexes = [];
     for (let row = -1; row * h < H + R; row++)
@@ -907,6 +913,13 @@ go("Resumen");
   function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden) return;
+    if (window.matchMedia("(max-width: 760px)").matches) {
+      canvas.style.display = "none";
+      return;
+    }
+    canvas.style.display = "";
+    if (now - lastFrame < 33) return;
+    lastFrame = now;
     const t = now / 1000, dt = Math.min(0.05, t - last || 0.016);
     last = t;
     ctx.clearRect(0, 0, W, H);

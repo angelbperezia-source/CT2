@@ -894,6 +894,117 @@ body.theme-light .market-table-panel, body.theme-light .operation-form-card, bod
   body.theme-light .brand-mark{border:1px solid #dce5df}
 }
 
+/* Ajustes finales para evitar desborde y tirones en telefonos */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+.app-shell,
+.main-content,
+.topbar,
+.summary-grid,
+.dashboard-grid,
+.market-view,
+.portfolio-view,
+.operations-view {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (max-width:760px) {
+  #hive-bg { display: none; }
+  body, body.theme-light {
+    background-image:
+      radial-gradient(circle at 72% 10%, var(--market-glow, rgba(173,255,47,.08)), transparent 30%);
+  }
+  .hero-card::before,
+  .panel::before,
+  .live-status.online i,
+  .market-view .market-coin-row,
+  .primary-button,
+  .line-chart .line,
+  .donut {
+    animation: none !important;
+  }
+  .panel,
+  .hero-card,
+  .metric-card,
+  .market-chart-panel,
+  .market-table-panel,
+  .operation-form-card,
+  .modal {
+    backdrop-filter: none;
+  }
+  .main-content { overflow: hidden; }
+  .topbar {
+    height: auto;
+    min-height: 68px;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .topbar > div:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .topbar h1,
+  .topbar h1#page-title {
+    max-width: 100%;
+    font-size: 18px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .topbar-actions {
+    flex: 0 0 auto;
+  }
+  .topbar-actions .notification { display: none; }
+  .theme-button,
+  .primary-button {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+  }
+  .summary-grid,
+  .dashboard-grid,
+  .portfolio-summary,
+  .operations-grid {
+    min-width: 0;
+  }
+  .chart-panel,
+  .assets-panel,
+  .market-view,
+  .portfolio-assets,
+  .operations-history,
+  .operation-form-card {
+    max-width: 100%;
+  }
+  .asset-row,
+  .portfolio-row,
+  .operation-row,
+  .market-coin-row {
+    min-width: 0;
+  }
+  .toast {
+    right: 12px;
+    bottom: 78px;
+    left: 12px;
+    text-align: center;
+  }
+}
+
+@media (max-width:380px) {
+  .main-content { padding-inline: 10px; }
+  .topbar h1,
+  .topbar h1#page-title { font-size: 16px; }
+  .topbar-actions { gap: 3px; }
+  .theme-button,
+  .primary-button { width: 34px; min-width: 34px; height: 34px; }
+  .live-status { display: none; }
+}
+
 .completion-modal{text-align:center;padding:32px 24px 24px}
 .completion-icon{width:58px;height:58px;display:grid;place-items:center;margin:0 auto 18px;border:1px solid var(--purple);border-radius:50%;color:#081006;background:var(--purple);font-size:26px;font-weight:900;box-shadow:0 0 28px var(--market-glow,rgba(173,255,47,.35))}
 .completion-modal h2{margin:6px 0 10px;font-size:20px}
