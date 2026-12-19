@@ -899,3 +899,9 @@ body.theme-light .market-table-panel, body.theme-light .operation-form-card, bod
 .completion-modal h2{margin:6px 0 10px;font-size:20px}
 .completion-modal>p:not(.panel-kicker){margin:0 auto 20px;max-width:320px;color:#8e9d95;font-size:13px;line-height:1.6}
 .completion-button{width:100%;font-size:11px}
+
+/* ===== Fondo panal interactivo (reemplaza las lineas de cuadricula) ===== */
+#hive-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.app-shell { position: relative; z-index: 1; }
+body, body.theme-light { background-image: none !important; }
+.sidebar { background-image: none !important; }

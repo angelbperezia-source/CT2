@@ -855,3 +855,98 @@ if ("serviceWorker" in navigator) {
 }
 
 go("Resumen");
+
+
+/* ===== Fondo panal de abeja: ondas de agua y luz segun tema y mercado ===== */
+(function hiveBackground() {
+  const canvas = document.createElement("canvas");
+  canvas.id = "hive-bg";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.prepend(canvas);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const VX = [0, 1, 2, 3, 4, 5].map((i) => Math.cos(Math.PI / 6 + (i * Math.PI) / 3));
+  const VY = [0, 1, 2, 3, 4, 5].map((i) => Math.sin(Math.PI / 6 + (i * Math.PI) / 3));
+  let W, H, R, hexes = [], ripples = [], color = "#adff2f", bear = false, light = false, last = 0;
+
+  function build() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    R = W < 760 ? 22 : 32;
+    const w = Math.sqrt(3) * R, h = 1.5 * R;
+    hexes = [];
+    for (let row = -1; row * h < H + R; row++)
+      for (let col = -1; col * w < W + w; col++) hexes.push({ x: col * w + (row & 1 ? w / 2 : 0), y: row * h, e: 0 });
+  }
+  function sync() {
+    const cs = getComputedStyle(document.body);
+    color = cs.getPropertyValue("--purple").trim() || "#adff2f";
+    bear = document.body.classList.contains("market-bear");
+    light = document.body.classList.contains("theme-light");
+  }
+  const addHex = (x, y, r) => {
+    ctx.moveTo(x + VX[0] * r, y + VY[0] * r);
+    for (let i = 1; i < 6; i++) ctx.lineTo(x + VX[i] * r, y + VY[i] * r);
+    ctx.closePath();
+  };
+  function poke(x, y, radius, power) {
+    for (const h of hexes) {
+      const d = Math.hypot(h.x - x, h.y - y);
+      if (d < radius) h.e = Math.max(h.e, power * (1 - d / radius));
+    }
+  }
+  function ripple(x, y) {
+    if (reduce) return;
+    ripples.push({ x, y, t: performance.now() / 1000 });
+    if (ripples.length > 8) ripples.shift();
+    poke(x, y, R * 2.4, 1.4);
+  }
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden) return;
+    const t = now / 1000, dt = Math.min(0.05, t - last || 0.016);
+    last = t;
+    ctx.clearRect(0, 0, W, H);
+    ripples = ripples.filter((r) => t - r.t < 2.6);
+    const speed = bear ? 520 : 380, amb = reduce ? 0 : bear ? 0.16 : 0.1, flow = bear ? 1.7 : 1;
+    const decay = Math.pow(0.05, dt), lit = [];
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1;
+    ctx.globalAlpha = light ? 0.13 : 0.075;
+    ctx.beginPath();
+    for (const h of hexes) {
+      h.e = h.e < 0.01 ? 0 : h.e * decay;
+      let wave = 0;
+      for (const r of ripples) {
+        const age = t - r.t, ring = Math.hypot(h.x - r.x, h.y - r.y) - age * speed;
+        if (Math.abs(ring) < 70) wave += Math.cos((ring / 70) * (Math.PI / 2)) * (1 - age / 2.6);
+      }
+      const ambient = amb * (0.5 + 0.5 * Math.sin(h.x * 0.012 + h.y * 0.009 - t * flow * 0.9 + Math.sin(h.y * 0.006 + t * 0.4) * 2));
+      const level = Math.min(1.6, h.e + Math.max(0, wave) + ambient);
+      if (level < 0.12) addHex(h.x, h.y, R - 1.5); else lit.push([h, level, wave]);
+    }
+    ctx.stroke();
+    ctx.shadowColor = color;
+    for (const [h, level, wave] of lit) {
+      ctx.shadowBlur = level > 0.6 ? 14 * Math.min(level, 1) : 0;
+      ctx.beginPath();
+      addHex(h.x, h.y, R - 1.5 + Math.max(-2, wave * 4));
+      ctx.globalAlpha = Math.min(0.9, 0.08 + level * 0.7);
+      ctx.stroke();
+      ctx.globalAlpha = Math.min(0.32, level * (light ? 0.14 : 0.2));
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  }
+
+  const radius = () => (W < 760 ? 90 : 150);
+  window.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && !reduce) poke(e.clientX, e.clientY, radius(), 1.1); }, { passive: true });
+  window.addEventListener("touchmove", (e) => { const p = e.touches[0]; if (p && !reduce) poke(p.clientX, p.clientY, radius(), 1.1); }, { passive: true });
+  window.addEventListener("pointerdown", (e) => ripple(e.clientX, e.clientY), { passive: true });
+  let resizeTimer;
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(build, 150); });
+  build(); sync(); setInterval(sync, 700);
+  requestAnimationFrame(frame);
+})();

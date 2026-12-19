@@ -1,4 +1,4 @@
-const CACHE_NAME = "coinb-v2-v1";
+const CACHE_NAME = "coinb-v2-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
