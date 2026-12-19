@@ -44,6 +44,10 @@
             <svg viewBox="0 0 24 24"><path d="M7 7h13l-3-3M17 17H4l3 3M20 7l-3 3M4 17l3-3"/></svg>
             <span>Operaciones</span>
           </button>
+          <button class="nav-item" type="button" data-page="Novedades">
+            <svg viewBox="0 0 24 24"><path d="M12 3 21 8v8l-9 5-9-5V8l9-5Z"/><path d="M12 8v8M8 12h8"/></svg>
+            <span>Novedades</span>
+          </button>
         </nav>
 
         <div class="sidebar-footer">
@@ -88,6 +92,55 @@
             </button>
           </div>
         </header>
+
+        <section class="novelties-view" id="novelties-view" hidden>
+          <div class="novelties-header">
+            <div>
+              <p class="panel-kicker">LABORATORIO VISUAL</p>
+              <h2>Novedades</h2>
+            </div>
+            <button class="novelties-close-main" type="button" id="close-novelties" aria-label="Volver al inicio">
+              <svg viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
+              Volver
+            </button>
+          </div>
+
+          <div class="visual-mosaic">
+            <article class="visual-feature visual-feature-neural">
+              <div class="feature-orbit" aria-hidden="true">
+                <i></i><i></i><i></i><i></i>
+              </div>
+              <div class="feature-copy">
+                <span class="feature-status">ACTIVO · NUEVO</span>
+                <p class="panel-kicker">VISUAL NEURONAL</p>
+                <h3>Colmena neuronal</h3>
+                <p>Explora una red cibernética de activos con conexiones vivas, sectores hexagonales y gráficos interactivos.</p>
+                <button class="feature-launch" type="button" id="open-neural-visual">
+                  Abrir visual
+                  <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                </button>
+              </div>
+              <div class="feature-preview" aria-hidden="true">
+                <div class="preview-core">B</div>
+                <div class="preview-node preview-node-a">BTC</div>
+                <div class="preview-node preview-node-b">ETH</div>
+                <div class="preview-node preview-node-c">SOL</div>
+                <div class="preview-node preview-node-d">XRP</div>
+              </div>
+            </article>
+
+            <article class="visual-placeholder visual-placeholder-one">
+              <span>02</span>
+              <div><p class="panel-kicker">PROXIMO VISUAL</p><h3>Sincronizador</h3></div>
+              <i></i>
+            </article>
+            <article class="visual-placeholder visual-placeholder-two">
+              <span>03</span>
+              <div><p class="panel-kicker">ARCHIVO VISUAL</p><h3>Nuevo módulo</h3></div>
+              <i></i>
+            </article>
+          </div>
+        </section>
 
         <section class="summary-grid">
           <article class="hero-card">
@@ -241,13 +294,15 @@
               <p class="panel-kicker">EXCHANGES · 24H</p>
               <h2>Mercado cripto</h2>
             </div>
-            <label class="market-search">
-              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
-              <input id="market-search" type="search" placeholder="Buscar moneda" autocomplete="off" />
-            </label>
+            <div class="market-toolbar-actions">
+              <label class="market-search">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+                <input id="market-search" type="search" placeholder="Buscar moneda" autocomplete="off" />
+              </label>
+            </div>
           </div>
           <div class="market-workspace">
-            <article class="market-chart-panel">
+            <article class="market-chart-panel" id="market-chart-panel">
               <div class="market-chart-header">
                 <div class="selected-market-coin">
                   <img id="chart-coin-image" alt="" />
@@ -258,6 +313,7 @@
                   <span id="chart-change">0.00%</span>
                 </div>
                 <div class="chart-ranges" aria-label="Periodo del grafico">
+                  <button type="button" data-days="0.0416667">1H</button>
                   <button type="button" data-days="1" class="active">1D</button>
                   <button type="button" data-days="7">1S</button>
                   <button type="button" data-days="30">1M</button>

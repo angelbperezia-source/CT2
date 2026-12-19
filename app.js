@@ -47,6 +47,7 @@ const dashboardGrid = $(".dashboard-grid");
 const marketView = $("#market-view");
 const portfolioView = $("#portfolio-view");
 const operationsView = $("#operations-view");
+const noveltiesView = $("#novelties-view");
 const summaryEmpty = $("#summary-empty");
 const operationsList = $("#operations-list");
 
@@ -250,7 +251,7 @@ function setPrices(data) {
 
 /* ---------- Vistas ---------- */
 function hideAllViews() {
-  [summaryGrid, dashboardGrid, marketView, portfolioView, operationsView, summaryEmpty].forEach((el) => (el.hidden = true));
+  [summaryGrid, dashboardGrid, marketView, portfolioView, operationsView, noveltiesView, summaryEmpty].forEach((el) => (el.hidden = true));
 }
 function showDashboardView() {
   hideAllViews();
@@ -281,6 +282,12 @@ function showOperationsView() {
   renderAll();
   operationsView.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+function showNoveltiesView() {
+  hideAllViews();
+  noveltiesView.hidden = false;
+  pageTitle.textContent = "Novedades";
+  noveltiesView.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 function afterChange() {
   if (currentPage === "Resumen") showDashboardView();
   else { if (currentPage === "Portafolio") syncPortfolio(); renderAll(); }
@@ -293,12 +300,17 @@ function go(page) {
     nav.classList.toggle("active", on);
     on ? nav.setAttribute("aria-current", "page") : nav.removeAttribute("aria-current");
   });
-  ({ Resumen: showDashboardView, Portafolio: showPortfolioView, Mercado: showMarketView, Operaciones: showOperationsView })[page]?.();
+  ({ Resumen: showDashboardView, Portafolio: showPortfolioView, Mercado: showMarketView, Operaciones: showOperationsView, Novedades: showNoveltiesView })[page]?.();
 }
 document.querySelectorAll(".nav-item[data-page]").forEach((item) => item.addEventListener("click", () => go(item.dataset.page)));
 ["#summary-connect", "#portfolio-register", "#portfolio-operate"].forEach((s) => $(s).addEventListener("click", () => go("Operaciones")));
 $("#show-market").addEventListener("click", () => go("Mercado"));
 $("#open-market-search").addEventListener("click", () => { go("Mercado"); setTimeout(() => marketSearch.focus(), 350); });
+$("#close-novelties").addEventListener("click", () => go("Resumen"));
+$("#open-neural-visual").addEventListener("click", () => {
+  sessionStorage.setItem("coinb-return-view", "Novedades");
+  window.location.href = "Visual%20neural.html";
+});
 
 /* ---------- Formularios y controles ---------- */
 $("#open-trade").addEventListener("click", () => { modal.hidden = false; tradeForm.elements.amount.focus(); });
@@ -368,7 +380,7 @@ async function loadMarket(mode = "more") {
   loadMoreButton.textContent = "Cargando...";
   if (!marketCoins.length) marketList.innerHTML = '<div class="market-loading">Cargando mercado...</div>';
   try {
-    const response = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=${page}&sparkline=false&price_change_percentage=24h`);
+    const response = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=${page}&sparkline=false&price_change_percentage=1h,24h,7d,30d,1y`);
     if (response.status === 429) throw new Error("Limite de la API: reintenta en un minuto");
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const coins = await response.json();
@@ -430,10 +442,12 @@ function renderMarket() {
     row.addEventListener("click", () => selectMarketCoin(row.dataset.coinId));
   });
 
+
   if (!selectedCoinId && coins.length) {
     selectMarketCoin(coins[0].id);
   }
 }
+
 
 marketSearch.addEventListener("input", renderMarket);
 loadMoreButton.addEventListener("click", () => loadMarket("more"));
@@ -441,11 +455,13 @@ window.setInterval(() => {
   if (!document.querySelector("#market-view").hidden) loadMarket("refresh");
 }, 60_000);
 
-async function selectMarketCoin(coinId) {
+async function selectMarketCoin(coinId, openChart = false) {
   const coin = marketCoins.find((item) => item.id === coinId);
   if (!coin) return;
 
   selectedCoinId = coinId;
+  const chartPanel = document.querySelector(".market-chart-panel");
+  chartPanel.hidden = false;
   document.querySelectorAll(".market-coin-row").forEach((row) => {
     row.classList.toggle("active", row.dataset.coinId === coinId);
   });
@@ -477,6 +493,27 @@ async function loadCandles(coinId) {
   box.textContent = "Cargando velas...";
   box.classList.remove("hidden");
   try {
+    if (days < 0.1) {
+      const response = await fetch(`https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=1&interval=hourly`);
+      if (!response.ok) throw new Error(response.status === 429 ? "Limite de la API" : `HTTP ${response.status}`);
+      const data = await response.json();
+      const prices = Array.isArray(data?.prices) ? data.prices : [];
+      if (!prices.length) throw new Error("Sin datos de 1 hora");
+      const candles = prices.map((point, index) => {
+        const previous = index ? prices[index - 1][1] : point[1];
+        const open = previous;
+        const close = point[1];
+        const high = Math.max(open, close);
+        const low = Math.min(open, close);
+        return [point[0], open, high, low, close];
+      });
+      store.set(cacheKey, candles);
+      if (request !== candleRequest) return;
+      drawCandlesticks(candles);
+      box.classList.add("hidden");
+      return;
+    }
+
     const response = await fetch(`https://api.coingecko.com/api/v3/coins/${coinId}/ohlc?vs_currency=usd&days=${days}`);
     if (!response.ok) throw new Error(response.status === 429 ? "Limite de la API" : `HTTP ${response.status}`);
     const candles = await response.json();
@@ -854,7 +891,9 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-go("Resumen");
+const returnView = sessionStorage.getItem("coinb-return-view");
+if (returnView) sessionStorage.removeItem("coinb-return-view");
+go(returnView === "Novedades" ? "Novedades" : "Resumen");
 
 
 /* ===== Fondo panal de abeja: ondas de agua y luz segun tema y mercado ===== */

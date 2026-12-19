@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CoinB — Colmena Neuronal HUD</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #05070a;
+        --surface: rgba(9, 14, 18, 0.92);
+        --neon: #adff2f;
+        --red: #ff4d6d;
+        --text: #edf6f1;
+        --muted: #718079;
+        --line: #18231f;
+      }
+
+      * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        overflow-x: hidden;
+      }
+
+      /* ===== Topbar HUD ===== */
+      .hud-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 24px;
+        border-bottom: 1px solid rgba(173, 255, 47, 0.16);
+        background: rgba(5, 7, 10, 0.9);
+        backdrop-filter: blur(12px);
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+      .hud-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-family: "Orbitron", sans-serif;
+        font-weight: 900;
+        font-size: 20px;
+        letter-spacing: 1px;
+        color: var(--neon);
+        text-shadow: 0 0 18px rgba(173, 255, 47, 0.45);
+      }
+      .hud-hex-logo {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        clip-path: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
+        background: var(--neon);
+        color: #05070a;
+        font-weight: 900;
+        font-size: 14px;
+      }
+      .hud-hint {
+        font-size: 11px;
+        color: var(--muted);
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+      }
+      .hud-hint strong { color: var(--neon); }
+
+      /* ===== Hive Bubble Field ===== */
+      .hive-container {
+        position: relative;
+        width: 100%;
+        height: calc(100vh - 70px);
+        min-height: 560px;
+        overflow: hidden;
+        isolation: isolate;
+        background: #05070a;
+      }
+
+      #neural-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      #explosion-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 90;
+        pointer-events: none;
+      }
+
+      .hive-node {
+        position: absolute;
+        z-index: 3;
+        display: grid;
+        place-items: center;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        cursor: pointer;
+        transform: translate(-50%, -50%);
+        transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.22s ease;
+      }
+      .hive-hex {
+        width: 100%;
+        height: 100%;
+        display: grid;
+        place-items: center;
+        clip-path: polygon(50% 0%, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+        background:
+          radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--c) 36%, white 18%), transparent 30%),
+          radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--c) 24%, #09110d) 0%, #050806 86%);
+        position: relative;
+        box-shadow: inset 0 0 24px color-mix(in srgb, var(--c) 22%, transparent);
+      }
+      .hive-hex::before {
+        content: "";
+        position: absolute;
+        inset: 2px;
+        clip-path: polygon(50% 0%, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+        border: 1.5px solid color-mix(in srgb, var(--c) 75%, white 10%);
+        background: linear-gradient(145deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 55%);
+        pointer-events: none;
+      }
+      .hive-node.up { --c: #adff2f; }
+      .hive-node.down { --c: #ff4d6d; }
+      .hive-node:hover {
+        z-index: 6;
+        transform: translate(-50%, -50%) scale(1.12);
+        filter: drop-shadow(0 0 18px var(--c));
+      }
+      .hive-node.active {
+        z-index: 7;
+        transform: translate(-50%, -50%) scale(1.16);
+        filter: drop-shadow(0 0 26px var(--c));
+      }
+      .hive-node.scattered {
+        animation: hex-blast 0.65s cubic-bezier(0.12, 0.8, 0.2, 1) var(--delay, 0ms) forwards;
+      }
+      @keyframes hex-blast {
+        0% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+        25% { filter: brightness(2.5) drop-shadow(0 0 24px var(--c)); transform: translate(calc(-50% + var(--bx) * 0.25), calc(-50% + var(--by) * 0.25)) scale(1.25) rotate(12deg); opacity: 1; }
+        100% { transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) scale(0.08) rotate(var(--br)); opacity: 0; }
+      }
+
+      .hive-content {
+        text-align: center;
+        color: #f4fff8;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+        pointer-events: none;
+      }
+      .hive-content strong {
+        display: block;
+        font-family: "Orbitron", sans-serif;
+        font-size: clamp(10px, 1.15vw, 15px);
+        letter-spacing: 0.5px;
+      }
+      .hive-content span {
+        display: block;
+        margin-top: 3px;
+        font-size: clamp(9px, 0.9vw, 11px);
+        font-weight: 800;
+        color: var(--c);
+      }
+
+      /* ===== Chart Modal Overlay (Open after neural pulse) ===== */
+      .chart-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        background: rgba(3, 6, 8, 0.76);
+        backdrop-filter: blur(10px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.28s ease;
+      }
+      .chart-overlay.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .chart-card {
+        position: relative;
+        width: min(820px, 100%);
+        border-radius: 10px;
+        border: 1px solid rgba(173, 255, 47, 0.35);
+        background: linear-gradient(160deg, rgba(11, 18, 22, 0.96), rgba(5, 8, 11, 0.98));
+        box-shadow: 0 0 60px rgba(173, 255, 47, 0.14), 0 24px 80px rgba(0, 0, 0, 0.65);
+        overflow: hidden;
+        transform: scale(0.92);
+        transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+      }
+      .chart-overlay.open .chart-card { transform: scale(1); }
+      .chart-card.shaking {
+        animation: hud-shake 0.1s infinite;
+      }
+      @keyframes hud-shake {
+        0% { transform: translate(1px, -1px) rotate(0deg); }
+        25% { transform: translate(-2px, 1px) rotate(-0.3deg); }
+        50% { transform: translate(2px, 2px) rotate(0.3deg); }
+        75% { transform: translate(-1px, -2px) rotate(-0.2deg); }
+        100% { transform: translate(0px, 0px) rotate(0deg); }
+      }
+      .chart-card.shattered {
+        animation: card-implode 0.45s cubic-bezier(0.15, 0.85, 0.2, 1) forwards;
+      }
+      @keyframes card-implode {
+        0% { filter: brightness(1); transform: scale(1); opacity: 1; }
+        22% { filter: brightness(2.8) saturate(2); transform: scale(1.04) skewX(-2deg); opacity: 1; }
+        100% { filter: blur(10px) brightness(0.2); transform: scale(0.55) rotate(-4deg); opacity: 0; }
+      }
+
+      .chart-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 22px;
+        border-bottom: 1px solid rgba(173, 255, 47, 0.14);
+      }
+      .chart-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .chart-title h2 {
+        margin: 0;
+        font-family: "Orbitron", sans-serif;
+        font-size: 20px;
+      }
+      .chart-title span {
+        font-size: 11px;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+      .chart-price-box {
+        text-align: right;
+      }
+      .chart-price-box strong {
+        display: block;
+        font-family: "Orbitron", sans-serif;
+        font-size: 22px;
+      }
+      .chart-price-box span {
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .chart-stage {
+        position: relative;
+        height: 360px;
+        cursor: pointer;
+        background:
+          linear-gradient(rgba(173, 255, 47, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(173, 255, 47, 0.03) 1px, transparent 1px);
+        background-size: 40px 40px;
+      }
+      #candle-canvas { width: 100%; height: 100%; display: block; }
+
+      /* ===== 3-Second Hold-to-Explode HUD ===== */
+      .hold-overlay {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 12px;
+        background: radial-gradient(circle, rgba(255, 77, 109, 0.14), rgba(5, 7, 10, 0.48) 65%);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s ease;
+      }
+      .hold-overlay.active { opacity: 1; }
+      .hold-ring {
+        --deg: 0deg;
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(circle, rgba(5, 8, 11, 0.94) 58%, transparent 60%),
+          conic-gradient(var(--red) var(--deg), rgba(255, 77, 109, 0.15) 0deg);
+        box-shadow: 0 0 36px rgba(255, 77, 109, 0.55);
+      }
+      .hold-ring span {
+        font-family: "Orbitron", sans-serif;
+        font-size: 32px;
+        font-weight: 900;
+        color: #fff;
+        text-shadow: 0 0 14px var(--red);
+      }
+      .hold-label {
+        font-family: "Orbitron", sans-serif;
+        font-size: 11px;
+        letter-spacing: 2px;
+        color: #ffccd6;
+        text-transform: uppercase;
+      }
+      .fracture-lines {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        background:
+          linear-gradient(28deg, transparent 49.4%, #adff2f 50%, transparent 50.6%),
+          linear-gradient(142deg, transparent 49.5%, #ff4d6d 50%, transparent 50.5%),
+          linear-gradient(75deg, transparent 49.6%, #ffffff 50%, transparent 50.4%);
+      }
+      .fracture-lines.show { opacity: 1; }
+
+      .chart-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 22px;
+        font-size: 11px;
+        color: var(--muted);
+        border-top: 1px solid rgba(173, 255, 47, 0.14);
+      }
+      .chart-footer strong { color: var(--red); letter-spacing: 0.6px; }
+      .visual-close {
+        min-height: 38px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid rgba(173,255,47,.32);
+        border-radius: 6px;
+        padding: 0 12px;
+        color: var(--neon);
+        background: rgba(173,255,47,.07);
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .7px;
+        cursor: pointer;
+        transition: .18s ease;
+      }
+      .visual-close:hover {
+        color: #05070a;
+        background: var(--neon);
+        box-shadow: 0 0 24px rgba(173,255,47,.38);
+      }
+      .visual-close svg {
+        width: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      @media(max-width:760px){
+        .hud-bar { padding: 12px 12px; }
+        .hud-hint { display: none; }
+        .visual-close { margin-left: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hud-bar">
+      <div class="hud-brand">
+        <div class="hud-hex-logo">B</div>
+        <span>CoinB</span>
+      </div>
+      <div class="hud-hint">
+        Toca un <strong>hexágono</strong> para activar la red neuronal · <strong>Mantené 5s</strong> en el gráfico para hacerlo explotar
+      </div>
+      <button class="visual-close" type="button" id="close-neural-visual" aria-label="Cerrar visual y volver a CoinB">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5M11 19l-7-7 7-7"/></svg>
+        Volver a CoinB
+      </button>
+    </header>
+
+    <main class="hive-container" id="hive-container">
+      <canvas id="neural-canvas"></canvas>
+    </main>
+
+    <canvas id="explosion-canvas"></canvas>
+
+    <!-- Chart Modal with 5s Hold-to-Explode -->
+    <div class="chart-overlay" id="chart-overlay">
+      <div class="chart-card" id="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">
+            <div class="hud-hex-logo" id="modal-symbol-badge">B</div>
+            <div>
+              <h2 id="modal-coin-name">Bitcoin</h2>
+              <span id="modal-coin-sub">BTC · MERCADO EN VIVO</span>
+            </div>
+          </div>
+          <div class="chart-price-box">
+            <strong id="modal-price">$94,280.00</strong>
+            <span id="modal-change">+4.82%</span>
+          </div>
+        </div>
+
+        <div class="chart-stage" id="chart-stage">
+          <canvas id="candle-canvas"></canvas>
+          <div class="fracture-lines" id="fracture-lines"></div>
+          <div class="hold-overlay" id="hold-overlay">
+            <div class="hold-ring" id="hold-ring"><span id="hold-count">3</span></div>
+            <div class="hold-label">DESTRUYENDO PANEL · MANTENÉ</div>
+          </div>
+        </div>
+
+        <div class="chart-footer">
+          <span>SINCRONIZACIÓN NEURONAL ACTIVA</span>
+          <strong>MANTENÉ PRESIONADO 5 SEGUNDOS PARA EXPLOTAR Y SALIR</strong>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const COINS = [
+        { symbol: "BTC", name: "Bitcoin", price: 94280, change: 4.82 },
+        { symbol: "ETH", name: "Ethereum", price: 3420, change: 2.15 },
+        { symbol: "SOL", name: "Solana", price: 218.5, change: 8.94 },
+        { symbol: "BNB", name: "BNB", price: 692.3, change: -1.42 },
+        { symbol: "XRP", name: "Ripple", price: 2.48, change: 6.12 },
+        { symbol: "ADA", name: "Cardano", price: 1.09, change: -2.85 },
+        { symbol: "AVAX", name: "Avalanche", price: 46.2, change: 3.71 },
+        { symbol: "DOGE", name: "Dogecoin", price: 0.39, change: -4.18 },
+        { symbol: "DOT", name: "Polkadot", price: 8.91, change: 1.66 },
+        { symbol: "LINK", name: "Chainlink", price: 24.4, change: 5.33 },
+        { symbol: "NEAR", name: "NEAR", price: 6.72, change: -0.94 },
+        { symbol: "SUI", name: "Sui", price: 4.12, change: 11.4 },
+        { symbol: "ATOM", name: "Cosmos", price: 9.15, change: -3.12 },
+        { symbol: "LTC", name: "Litecoin", price: 114.2, change: 0.85 },
+        { symbol: "ARB", name: "Arbitrum", price: 1.18, change: 4.02 },
+        { symbol: "OP", name: "Optimism", price: 2.34, change: -1.78 },
+        { symbol: "INJ", name: "Injective", price: 29.8, change: 7.21 },
+        { symbol: "MATIC", name: "Polygon", price: 0.71, change: -2.11 },
+        { symbol: "TON", name: "Toncoin", price: 6.08, change: 2.94 }
+      ];
+
+      const container = document.getElementById("hive-container");
+      const neuralCanvas = document.getElementById("neural-canvas");
+      const nCtx = neuralCanvas.getContext("2d");
+      const expCanvas = document.getElementById("explosion-canvas");
+      const eCtx = expCanvas.getContext("2d");
+
+      let nodes = [];
+      let activeNode = null;
+      let pulseActive = false;
+      let pulseStart = 0;
+      let particles = [];
+      let animId = 0;
+
+      /* ===== 1. Build True Honeycomb / Hive Layout ===== */
+      function buildHive() {
+        container.querySelectorAll(".hive-node").forEach(el => el.remove());
+        nodes = [];
+
+        const W = container.clientWidth;
+        const H = container.clientHeight;
+        neuralCanvas.width = W;
+        neuralCanvas.height = H;
+        expCanvas.width = window.innerWidth;
+        expCanvas.height = window.innerHeight;
+
+        const hexSize = W < 640 ? 74 : 98;
+        const dx = hexSize * 1.48;
+        const dy = hexSize * 1.28;
+        const cx = W / 2;
+        const cy = H / 2;
+
+        // Hexagonal axial ring coordinates (center + ring 1 + ring 2)
+        const ringCoords = [
+          [0, 0],
+          [1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1],
+          [2, 0], [1, 1], [0, 2], [-1, 2], [-2, 2], [-2, 1],
+          [-2, 0], [-1, -1], [0, -2], [1, -2], [2, -2], [2, -1]
+        ];
+
+        COINS.forEach((coin, i) => {
+          const [q, r] = ringCoords[i] || [0, 0];
+          const x = cx + dx * (q + r / 2);
+          const y = cy + dy * r;
+          const up = coin.change >= 0;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `hive-node ${up ? "up" : "down"}`;
+          btn.style.width = `${hexSize}px`;
+          btn.style.height = `${hexSize * 1.12}px`;
+          btn.innerHTML = `
+            <div class="hive-hex">
+              <div class="hive-content">
+                <strong>${coin.symbol}</strong>
+                <span>${up ? "+" : ""}${coin.change.toFixed(2)}%</span>
+              </div>
+            </div>
+          `;
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 0.45 + Math.random() * 0.55;
+          const nodeData = {
+            coin,
+            el: btn,
+            x: Math.max(hexSize, Math.min(W - hexSize, x)),
+            y: Math.max(hexSize, Math.min(H - hexSize, y)),
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: hexSize * 0.62,
+            color: up ? "#adff2f" : "#ff4d6d"
+          };
+          btn.addEventListener("click", () => triggerNeuralOpen(nodeData));
+          container.appendChild(btn);
+          nodes.push(nodeData);
+        });
+
+        activeNode = nodes[0];
+        if (activeNode) activeNode.el.classList.add("active");
+      }
+
+      /* ===== 2. Alien Cybernetic Neural Network Animation ===== */
+      function triggerNeuralOpen(node) {
+        nodes.forEach(n => n.el.classList.remove("active"));
+        node.el.classList.add("active");
+        activeNode = node;
+        pulseActive = true;
+        pulseStart = performance.now();
+
+        // Short cybernetic charge before opening chart modal
+        setTimeout(() => {
+          openChartModal(node.coin);
+          pulseActive = false;
+        }, 620);
+      }
+
+      function renderNeural(now) {
+        const W = neuralCanvas.width;
+        const H = neuralCanvas.height;
+        nCtx.clearRect(0, 0, W, H);
+
+        // Free-floating bubble physics with soft wall bounce & separation
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          a.x += a.vx;
+          a.y += a.vy;
+
+          // Gentle organic drift
+          a.vx += Math.sin(now * 0.0005 + i) * 0.002;
+          a.vy += Math.cos(now * 0.0005 + i * 1.3) * 0.002;
+
+          // Clamp max speed so movement stays smooth
+          const spd = Math.hypot(a.vx, a.vy);
+          if (spd > 1.1) {
+            a.vx = (a.vx / spd) * 1.1;
+            a.vy = (a.vy / spd) * 1.1;
+          }
+
+          // Bounce off container edges
+          const pad = a.radius;
+          if (a.x < pad) { a.x = pad; a.vx = Math.abs(a.vx); }
+          if (a.x > W - pad) { a.x = W - pad; a.vx = -Math.abs(a.vx); }
+          if (a.y < pad) { a.y = pad; a.vy = Math.abs(a.vy); }
+          if (a.y > H - pad) { a.y = H - pad; a.vy = -Math.abs(a.vy); }
+
+          // Elastic bubble-to-bubble repulsion so they stay separated
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 0.001;
+            const minDist = a.radius + b.radius + 18;
+            if (dist < minDist) {
+              const push = (minDist - dist) * 0.035;
+              const nx = dx / dist;
+              const ny = dy / dist;
+              a.vx -= nx * push;
+              a.vy -= ny * push;
+              b.vx += nx * push;
+              b.vy += ny * push;
+            }
+          }
+
+          a.el.style.left = `${a.x}px`;
+          a.el.style.top = `${a.y}px`;
+        }
+
+        if (activeNode && nodes.length) {
+          const origin = activeNode;
+          const boost = pulseActive ? 1.8 : 1;
+          const color = origin.color;
+
+          // Sort nearest neighbor neurons
+          const neighbors = nodes
+            .filter(n => n !== origin)
+            .map(n => ({ ...n, dist: Math.hypot(n.x - origin.x, n.y - origin.y) }))
+            .sort((a, b) => a.dist - b.dist)
+            .slice(0, pulseActive ? 12 : 7);
+
+          // Draw alien triangulation mesh between neighbors
+          nCtx.save();
+          nCtx.strokeStyle = color;
+          nCtx.lineWidth = pulseActive ? 1.6 : 1;
+          nCtx.shadowColor = color;
+          nCtx.shadowBlur = pulseActive ? 18 : 8;
+
+          for (let i = 0; i < neighbors.length; i++) {
+            const a = neighbors[i];
+            const wave = Math.sin(now * 0.005 + i * 1.4) * 18;
+            const mx = (origin.x + a.x) / 2 + wave;
+            const my = (origin.y + a.y) / 2 + Math.cos(now * 0.004 + i) * 14;
+
+            // Main curved synaptic filament
+            nCtx.globalAlpha = pulseActive ? 0.85 : 0.4;
+            nCtx.beginPath();
+            nCtx.moveTo(origin.x, origin.y);
+            nCtx.quadraticCurveTo(mx, my, a.x, a.y);
+            nCtx.stroke();
+
+            // Traveling glowing data packet along the thread
+            const t = ((now * 0.0012 * boost) + i * 0.17) % 1;
+            const px = (1 - t) * (1 - t) * origin.x + 2 * (1 - t) * t * mx + t * t * a.x;
+            const py = (1 - t) * (1 - t) * origin.y + 2 * (1 - t) * t * my + t * t * a.y;
+            nCtx.globalAlpha = 1;
+            nCtx.fillStyle = "#ffffff";
+            nCtx.beginPath();
+            nCtx.arc(px, py, pulseActive ? 3.5 : 2, 0, Math.PI * 2);
+            nCtx.fill();
+
+            // Triangulation link to adjacent neighbor
+            const b = neighbors[(i + 1) % neighbors.length];
+            nCtx.globalAlpha = pulseActive ? 0.35 : 0.14;
+            nCtx.beginPath();
+            nCtx.moveTo(a.x, a.y);
+            nCtx.lineTo(b.x, b.y);
+            nCtx.stroke();
+          }
+
+          // Pulsing alien core halo
+          const r = 18 + Math.sin(now * 0.008) * 6;
+          nCtx.globalAlpha = pulseActive ? 0.7 : 0.28;
+          nCtx.beginPath();
+          nCtx.arc(origin.x, origin.y, r * (pulseActive ? 1.6 : 1), 0, Math.PI * 2);
+          nCtx.stroke();
+          nCtx.restore();
+        }
+
+        // Update explosion particles
+        eCtx.clearRect(0, 0, expCanvas.width, expCanvas.height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.22;
+          p.alpha -= p.decay;
+          p.rot += p.vrot;
+          if (p.alpha <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          eCtx.save();
+          eCtx.translate(p.x, p.y);
+          eCtx.rotate(p.rot);
+          eCtx.globalAlpha = p.alpha;
+          eCtx.fillStyle = p.color;
+          eCtx.shadowColor = p.color;
+          eCtx.shadowBlur = 12;
+          eCtx.beginPath();
+          eCtx.moveTo(0, -p.size);
+          eCtx.lineTo(p.size, p.size * 0.7);
+          eCtx.lineTo(-p.size, p.size * 0.7);
+          eCtx.closePath();
+          eCtx.fill();
+          eCtx.restore();
+        }
+
+        animId = requestAnimationFrame(renderNeural);
+      }
+
+      /* ===== 3. Chart Modal & Candlestick Renderer ===== */
+      const overlay = document.getElementById("chart-overlay");
+      const card = document.getElementById("chart-card");
+      const stage = document.getElementById("chart-stage");
+      const holdOverlay = document.getElementById("hold-overlay");
+      const holdRing = document.getElementById("hold-ring");
+      const holdCount = document.getElementById("hold-count");
+      const fracture = document.getElementById("fracture-lines");
+      const cCanvas = document.getElementById("candle-canvas");
+
+      function openChartModal(coin) {
+        const up = coin.change >= 0;
+        document.getElementById("modal-symbol-badge").textContent = coin.symbol[0];
+        document.getElementById("modal-coin-name").textContent = coin.name;
+        document.getElementById("modal-coin-sub").textContent = `${coin.symbol} · MERCADO EN VIVO`;
+        document.getElementById("modal-price").textContent = `$${coin.price.toLocaleString("en-US", { minimumFractionDigits: coin.price < 10 ? 2 : 0 })}`;
+        const ch = document.getElementById("modal-change");
+        ch.textContent = `${up ? "+" : ""}${coin.change.toFixed(2)}%`;
+        ch.style.color = up ? "#adff2f" : "#ff4d6d";
+
+        card.classList.remove("shaking", "shattered");
+        fracture.classList.remove("show");
+        overlay.classList.add("open");
+        drawDemoCandles(coin.price, up);
+      }
+
+      function drawDemoCandles(basePrice, bullish) {
+        const rect = stage.getBoundingClientRect();
+        cCanvas.width = rect.width || 760;
+        cCanvas.height = rect.height || 360;
+        const ctx = cCanvas.getContext("2d");
+        ctx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+
+        const count = 34;
+        const step = (cCanvas.width - 80) / count;
+        let last = basePrice * (bullish ? 0.94 : 1.05);
+        const series = [];
+        for (let i = 0; i < count; i++) {
+          const open = last;
+          const delta = (Math.random() - (bullish ? 0.43 : 0.57)) * basePrice * 0.025;
+          const close = open + delta;
+          const high = Math.max(open, close) + Math.random() * basePrice * 0.01;
+          const low = Math.min(open, close) - Math.random() * basePrice * 0.01;
+          series.push({ open, high, low, close });
+          last = close;
+        }
+        const max = Math.max(...series.map(c => c.high));
+        const min = Math.min(...series.map(c => c.low));
+        const span = max - min || 1;
+
+        series.forEach((c, i) => {
+          const x = 40 + i * step + step / 2;
+          const yH = 26 + ((max - c.high) / span) * (cCanvas.height - 60);
+          const yL = 26 + ((max - c.low) / span) * (cCanvas.height - 60);
+          const yO = 26 + ((max - c.open) / span) * (cCanvas.height - 60);
+          const yC = 26 + ((max - c.close) / span) * (cCanvas.height - 60);
+          const color = c.close >= c.open ? "#adff2f" : "#ff4d6d";
+
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x, yH);
+          ctx.lineTo(x, yL);
+          ctx.stroke();
+
+          ctx.fillRect(x - step * 0.28, Math.min(yO, yC), step * 0.56, Math.max(3, Math.abs(yC - yO)));
+        });
+      }
+
+      /* ===== 4. 3-Second Hold-to-Shatter / Explode Mechanic ===== */
+      let holdTimer = 0;
+      let holdRAF = 0;
+      let holdStart = 0;
+      const HOLD_MS = 3000;
+
+      function startHold(e) {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        holdStart = performance.now();
+        holdOverlay.classList.add("active");
+        card.classList.add("shaking");
+
+        const tick = (now) => {
+          const elapsed = now - holdStart;
+          const p = Math.min(1, elapsed / HOLD_MS);
+          holdRing.style.setProperty("--deg", `${p * 360}deg`);
+          holdCount.textContent = String(Math.max(1, Math.ceil((HOLD_MS - elapsed) / 1000)));
+          if (p > 0.55) fracture.classList.add("show");
+          if (p < 1) holdRAF = requestAnimationFrame(tick);
+        };
+        holdRAF = requestAnimationFrame(tick);
+        holdTimer = setTimeout(triggerExplosionExit, HOLD_MS);
+      }
+
+      function cancelHold() {
+        clearTimeout(holdTimer);
+        cancelAnimationFrame(holdRAF);
+        holdOverlay.classList.remove("active");
+        card.classList.remove("shaking");
+        fracture.classList.remove("show");
+        holdRing.style.setProperty("--deg", "0deg");
+        holdCount.textContent = "3";
+      }
+
+      function triggerExplosionExit() {
+        cancelHold();
+        const rect = card.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+
+        // Spawn 95 glowing cybernetic shards
+        for (let i = 0; i < 95; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 4 + Math.random() * 14;
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 3,
+            size: 5 + Math.random() * 10,
+            color: i % 3 === 0 ? "#ff4d6d" : i % 3 === 1 ? "#adff2f" : "#ffffff",
+            alpha: 1,
+            decay: 0.015 + Math.random() * 0.02,
+            rot: Math.random() * Math.PI,
+            vrot: (Math.random() - 0.5) * 0.35
+          });
+        }
+
+        // Implode chart card
+        card.classList.add("shattered");
+
+        // Scatter honeycomb cells momentarily
+        nodes.forEach((n, idx) => {
+          const angle = Math.atan2(n.y - container.clientHeight / 2, n.x - container.clientWidth / 2);
+          n.el.style.setProperty("--bx", `${Math.cos(angle) * (120 + Math.random() * 140)}px`);
+          n.el.style.setProperty("--by", `${Math.sin(angle) * (120 + Math.random() * 140)}px`);
+          n.el.style.setProperty("--br", `${(Math.random() - 0.5) * 180}deg`);
+          n.el.style.setProperty("--delay", `${(idx % 6) * 24}ms`);
+          n.el.classList.add("scattered");
+        });
+
+        setTimeout(() => {
+          overlay.classList.remove("open");
+          card.classList.remove("shattered");
+          nodes.forEach(n => n.el.classList.remove("scattered"));
+        }, 680);
+      }
+
+      stage.addEventListener("pointerdown", startHold);
+      stage.addEventListener("pointerup", cancelHold);
+      stage.addEventListener("pointerleave", cancelHold);
+      stage.addEventListener("pointercancel", cancelHold);
+      stage.addEventListener("contextmenu", e => e.preventDefault());
+      document.getElementById("close-neural-visual").addEventListener("click", () => {
+        if (window.history.length > 1) window.history.back();
+        else window.location.href = "index.html";
+      });
+
+      window.addEventListener("resize", buildHive);
+      buildHive();
+      requestAnimationFrame(renderNeural);
+    </script>
+  </body>
+</html>
