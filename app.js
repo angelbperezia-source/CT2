@@ -172,6 +172,57 @@ function renderAll() {
   renderAllocation(t);
   renderOperations();
   drawPortfolioChart();
+  updatePortfolioAssistant(t);
+  updateOperationsAssistant();
+}
+
+function updatePortfolioAssistant(t) {
+  const title = $("#portfolio-assistant-title");
+  const message = $("#portfolio-assistant-message");
+  if (!title || !message) return;
+  if (!t.positions.length) {
+    title.textContent = "Tu portafolio puede empezar seguro";
+    message.textContent = "Registra una operacion de prueba, diversifica poco a poco y nunca uses claves privadas dentro de la app.";
+    return;
+  }
+  if (t.pct < -5) {
+    title.textContent = "Revision de riesgo recomendada";
+    message.textContent = `Tu costo estimado presenta una variacion global de ${t.pct.toFixed(2)}%. Revisa concentracion por activo, evita promediar a ciegas y conserva una reserva para imprevistos.`;
+  } else if (t.pct > 5) {
+    title.textContent = "Ganancias visibles: protege el recorrido";
+    message.textContent = `Tu variacion estimada supera ${t.pct.toFixed(2)}%. Considera registrar objetivos y no conviertas una ganancia temporal en una necesidad de compra.`;
+  } else {
+    title.textContent = "Portafolio estable para observar";
+    message.textContent = `Tu variacion estimada es ${t.pct.toFixed(2)}%. Mantene registros claros, revisa comisiones y diversifica solo segun tu tolerancia al riesgo.`;
+  }
+}
+
+function updateOperationsAssistant() {
+  const title = $("#operations-assistant-title");
+  const message = $("#operations-assistant-message");
+  if (!title || !message) return;
+  if (!operations.length) {
+    title.textContent = "Estas son tus operaciones";
+    message.textContent = "Todavia no hay movimientos registrados. Al agregar compras o ventas, CoinB analizara cantidad, precio y resultado estimado.";
+    return;
+  }
+  const buys = operations.filter((op) => op.type === "Comprar");
+  const sells = operations.filter((op) => op.type === "Vender");
+  const buyAssets = [...new Set(buys.map((op) => op.asset))];
+  const sellAssets = [...new Set(sells.map((op) => op.asset))];
+  const best = buys.map((op) => {
+    const coinId = COINS[op.asset]?.id;
+    const current = prices[coinId];
+    const pnl = current ? ((current - op.price) / op.price) * 100 : null;
+    return { name: COINS[op.asset]?.name, pnl };
+  }).filter((item) => item.pnl !== null).sort((a, b) => b.pnl - a.pnl)[0];
+
+  title.textContent = `${buys.length} compra${buys.length === 1 ? "" : "s"} · ${sells.length} venta${sells.length === 1 ? "" : "s"}`;
+  if (best) {
+    message.textContent = `El activo comprado con mejor variacion estimada actual es ${best.name}: ${best.pnl >= 0 ? "+" : ""}${best.pnl.toFixed(2)}% respecto a su precio de registro. ${sellAssets.length ? `Tambien registraste ventas de ${sellAssets.map((asset) => COINS[asset].name).join(", ")}.` : "No hay ventas registradas todavia."}`;
+  } else {
+    message.textContent = `Registraste movimientos en ${buyAssets.map((asset) => COINS[asset].name).join(", ") || "tus activos"}. Espera precios en vivo para calcular el rendimiento estimado.`;
+  }
 }
 
 function renderPositions(t, money) {
@@ -247,6 +298,26 @@ function setPrices(data) {
   store.set("coinb-v2-prices", prices);
   recordSnapshot();
   renderAll();
+  updateSummaryAssistant();
+}
+
+function updateSummaryAssistant() {
+  const entries = Object.entries(changes).filter(([, change]) => Number.isFinite(change));
+  if (!entries.length) return;
+  const strongest = entries.reduce((top, item) => Math.abs(item[1]) > Math.abs(top[1]) ? item : top);
+  const [id, change] = strongest;
+  const coin = Object.values(COINS).find((item) => item.id === id);
+  const name = coin?.name || id;
+  const title = $("#summary-assistant-title");
+  const message = $("#summary-assistant-message");
+  if (!title || !message) return;
+  if (Math.abs(change) >= 5) {
+    title.textContent = change > 0 ? `${name} subio con fuerza` : `${name} bajo con fuerza`;
+    message.textContent = `${name} varia ${change >= 0 ? "+" : ""}${change.toFixed(2)}% en 24 h. Es un movimiento brusco: compara volumen, noticias y riesgo antes de decidir.`;
+  } else {
+    title.textContent = `Seguimiento activo de ${name}`;
+    message.textContent = `${name} se mueve ${change >= 0 ? "+" : ""}${change.toFixed(2)}% en 24 h. CoinB revisa tendencias y noticias sin prometer resultados.`;
+  }
 }
 
 /* ---------- Vistas ---------- */
@@ -311,6 +382,18 @@ document.querySelectorAll(".nav-item[data-page]").forEach((item) => item.addEven
 $("#show-market").addEventListener("click", () => go("Mercado"));
 $("#open-market-search").addEventListener("click", () => { go("Mercado"); setTimeout(() => marketSearch.focus(), 350); });
 $("#close-novelties").addEventListener("click", () => go("Resumen"));
+document.querySelectorAll("[data-novelty]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const response = $("#novelty-response");
+    if (!response) return;
+    const responses = {
+      liked: "Gracias por la experiencia. CoinB recomienda guardar esa preferencia y seguir explorando los dos visuales.",
+      visual: "Nueva experiencia sugerida: un radar 3D para comparar tendencias. Intenta primero el Sistema Solar o la Colmena Neuronal.",
+      tools: "CoinB puede sumar alertas personalizadas, filtros de riesgo y seguimiento de tus objetivos. Enviale tu idea al autor.",
+    };
+    response.textContent = responses[button.dataset.novelty] || "CoinB recibio tu sugerencia.";
+  });
+});
 $("#open-neural-visual").addEventListener("click", () => {
   sessionStorage.setItem("coinb-return-view", "Novedades");
   window.location.href = "Visual%20neural.html";
@@ -449,11 +532,32 @@ function renderMarket() {
   marketList.querySelectorAll(".market-coin-row").forEach((row) => {
     row.addEventListener("click", () => selectMarketCoin(row.dataset.coinId));
   });
-
-
+  updateMarketAssistant();
   if (!selectedCoinId && coins.length) {
     selectMarketCoin(coins[0].id);
   }
+}
+
+function updateMarketAssistant() {
+  const title = $("#market-assistant-title");
+  const message = $("#market-assistant-message");
+  const tags = $("#market-assistant-tags");
+  if (!title || !message || !marketCoins.length) return;
+  const reliable = marketCoins
+    .filter((coin) => coin.market_cap_rank && coin.market_cap_rank <= 100 && !["usdt","usdc","dai","fdusd"].includes(coin.symbol?.toLowerCase()) && Number.isFinite(coin.current_price) && coin.current_price > 0)
+    .sort((a, b) => a.current_price - b.current_price);
+  const cheapest = reliable[0];
+  const momentum = marketCoins
+    .filter((coin) => coin.market_cap_rank && coin.market_cap_rank <= 100 && Number.isFinite(coin.price_change_percentage_24h))
+    .sort((a, b) => b.price_change_percentage_24h - a.price_change_percentage_24h)[0];
+  if (cheapest && momentum) {
+    title.textContent = `${cheapest.name} es la mas barata en este radar`;
+    message.textContent = `Entre activos con ranking visible, ${cheapest.name} cotiza cerca de ${formatMarketPrice(cheapest.current_price)}. ${momentum.name} lidera el movimiento diario con ${momentum.price_change_percentage_24h >= 0 ? "+" : ""}${momentum.price_change_percentage_24h.toFixed(2)}%. No es una recomendacion: verifica volumen y liquidez.`;
+  } else {
+    title.textContent = "Radar esperando mas datos";
+    message.textContent = "Cargue mas activos para comparar precio, capitalizacion y variacion sin confundir volatilidad con una oportunidad segura.";
+  }
+  if (tags) tags.innerHTML = `<span>${cheapest ? cheapest.symbol.toUpperCase() : "Precio"} visible</span><span>Top 100 por ranking</span><span>Analisis, no promesa</span>`;
 }
 
 
@@ -807,6 +911,12 @@ async function updateCryptoNews() {
     if (summaryStatus) {
       summaryStatus.textContent = "Actualizado";
       summaryStatus.classList.add("updated");
+    }
+    if (articles.length) {
+      const title = $("#summary-assistant-title");
+      const message = $("#summary-assistant-message");
+      if (title) title.textContent = "Importante en las noticias";
+      if (message) message.textContent = `${articles[0].title || "Hay una nueva actualizacion relevante"} CoinB mantiene la informacion separada de consejos financieros.`;
     }
     if (!articles.length) {
       if (summaryStatus) summaryStatus.textContent = "Sin noticias";
