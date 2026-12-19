@@ -311,6 +311,10 @@ $("#open-neural-visual").addEventListener("click", () => {
   sessionStorage.setItem("coinb-return-view", "Novedades");
   window.location.href = "Visual%20neural.html";
 });
+$("#open-system-visual").addEventListener("click", () => {
+  sessionStorage.setItem("coinb-return-view", "Novedades");
+  window.location.href = "Visual%20Sistema.html";
+});
 
 /* ---------- Formularios y controles ---------- */
 $("#open-trade").addEventListener("click", () => { modal.hidden = false; tradeForm.elements.amount.focus(); });

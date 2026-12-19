@@ -8,15 +8,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet" />
     <style>
-      :root {
-        --bg: #05070a;
-        --surface: rgba(9, 14, 18, 0.92);
-        --neon: #adff2f;
-        --red: #ff4d6d;
-        --text: #edf6f1;
-        --muted: #718079;
-        --line: #18231f;
-      }
+      :root { --up:#adff2f; --down:#ff4d6d; --bg:#05070a; --surface:rgba(9,14,18,.92); --text:#edf6f1; --muted:#718079; --line:#18231f;
+        --on-neon:#05070a; --card-a:rgba(11,18,22,.96); --card-b:rgba(5,8,11,.98); --hex-mix:#09110d; --hex-b:#050806; --hex-shadow:rgba(0,0,0,.9); --shadow:rgba(0,0,0,.65); }
+      body { --neon:var(--up); --red:var(--down); }
+      body.market-bear { --neon:var(--down); }
+      body.theme-light { --up:#168b4b; --down:#d43f5b; --bg:#edf1ee; --surface:rgba(255,255,255,.96); --text:#172019; --muted:#68766e; --line:#dce5df;
+        --on-neon:#fff; --card-a:rgba(255,255,255,.97); --card-b:rgba(244,248,245,.99); --hex-mix:#fff; --hex-b:#f3f8f5; --hex-shadow:rgba(255,255,255,.9); --shadow:rgba(23,32,25,.22); }
 
       * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
       body {
@@ -34,8 +31,8 @@
         align-items: center;
         justify-content: space-between;
         padding: 16px 24px;
-        border-bottom: 1px solid rgba(173, 255, 47, 0.16);
-        background: rgba(5, 7, 10, 0.9);
+        border-bottom: 1px solid color-mix(in srgb, var(--neon) 16%, transparent);
+        background: color-mix(in srgb, var(--bg) 90%, transparent);
         backdrop-filter: blur(12px);
         position: sticky;
         top: 0;
@@ -50,7 +47,7 @@
         font-size: 20px;
         letter-spacing: 1px;
         color: var(--neon);
-        text-shadow: 0 0 18px rgba(173, 255, 47, 0.45);
+        text-shadow: 0 0 18px color-mix(in srgb, var(--neon) 45%, transparent);
       }
       .hud-hex-logo {
         width: 34px;
@@ -59,7 +56,7 @@
         place-items: center;
         clip-path: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
         background: var(--neon);
-        color: #05070a;
+        color: var(--on-neon);
         font-weight: 900;
         font-size: 14px;
       }
@@ -79,7 +76,7 @@
         min-height: 560px;
         overflow: hidden;
         isolation: isolate;
-        background: #05070a;
+        background: var(--bg);
       }
 
       #neural-canvas {
@@ -120,7 +117,7 @@
         clip-path: polygon(50% 0%, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
         background:
           radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--c) 36%, white 18%), transparent 30%),
-          radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--c) 24%, #09110d) 0%, #050806 86%);
+          radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--c) 24%, var(--hex-mix)) 0%, var(--hex-b) 86%);
         position: relative;
         box-shadow: inset 0 0 24px color-mix(in srgb, var(--c) 22%, transparent);
       }
@@ -133,8 +130,8 @@
         background: linear-gradient(145deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 55%);
         pointer-events: none;
       }
-      .hive-node.up { --c: #adff2f; }
-      .hive-node.down { --c: #ff4d6d; }
+      .hive-node.up { --c: var(--up); }
+      .hive-node.down { --c: var(--down); }
       .hive-node:hover {
         z-index: 6;
         transform: translate(-50%, -50%) scale(1.12);
@@ -156,8 +153,8 @@
 
       .hive-content {
         text-align: center;
-        color: #f4fff8;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+        color: var(--text);
+        text-shadow: 0 2px 10px var(--hex-shadow);
         pointer-events: none;
       }
       .hive-content strong {
@@ -182,7 +179,7 @@
         display: grid;
         place-items: center;
         padding: 20px;
-        background: rgba(3, 6, 8, 0.76);
+        background: color-mix(in srgb, var(--bg) 76%, transparent);
         backdrop-filter: blur(10px);
         opacity: 0;
         pointer-events: none;
@@ -196,9 +193,9 @@
         position: relative;
         width: min(820px, 100%);
         border-radius: 10px;
-        border: 1px solid rgba(173, 255, 47, 0.35);
-        background: linear-gradient(160deg, rgba(11, 18, 22, 0.96), rgba(5, 8, 11, 0.98));
-        box-shadow: 0 0 60px rgba(173, 255, 47, 0.14), 0 24px 80px rgba(0, 0, 0, 0.65);
+        border: 1px solid color-mix(in srgb, var(--neon) 35%, transparent);
+        background: linear-gradient(160deg, var(--card-a), var(--card-b));
+        box-shadow: 0 0 60px color-mix(in srgb, var(--neon) 14%, transparent), 0 24px 80px var(--shadow);
         overflow: hidden;
         transform: scale(0.92);
         transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
@@ -228,7 +225,7 @@
         align-items: center;
         justify-content: space-between;
         padding: 18px 22px;
-        border-bottom: 1px solid rgba(173, 255, 47, 0.14);
+        border-bottom: 1px solid color-mix(in srgb, var(--neon) 14%, transparent);
       }
       .chart-title {
         display: flex;
@@ -263,13 +260,13 @@
         height: 360px;
         cursor: pointer;
         background:
-          linear-gradient(rgba(173, 255, 47, 0.03) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(173, 255, 47, 0.03) 1px, transparent 1px);
+          linear-gradient(color-mix(in srgb, var(--neon) 3%, transparent) 1px, transparent 1px),
+          linear-gradient(90deg, color-mix(in srgb, var(--neon) 3%, transparent) 1px, transparent 1px);
         background-size: 40px 40px;
       }
       #candle-canvas { width: 100%; height: 100%; display: block; }
 
-      /* ===== 3-Second Hold-to-Explode HUD ===== */
+      /* ===== 2-Second Hold-to-Explode HUD ===== */
       .hold-overlay {
         position: absolute;
         inset: 0;
@@ -277,7 +274,7 @@
         place-content: center;
         justify-items: center;
         gap: 12px;
-        background: radial-gradient(circle, rgba(255, 77, 109, 0.14), rgba(5, 7, 10, 0.48) 65%);
+        background: radial-gradient(circle, color-mix(in srgb, var(--red) 14%, transparent), color-mix(in srgb, var(--bg) 48%, transparent) 65%);
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.15s ease;
@@ -291,9 +288,9 @@
         display: grid;
         place-items: center;
         background:
-          radial-gradient(circle, rgba(5, 8, 11, 0.94) 58%, transparent 60%),
-          conic-gradient(var(--red) var(--deg), rgba(255, 77, 109, 0.15) 0deg);
-        box-shadow: 0 0 36px rgba(255, 77, 109, 0.55);
+          radial-gradient(circle, var(--card-b) 58%, transparent 60%),
+          conic-gradient(var(--red) var(--deg), color-mix(in srgb, var(--red) 15%, transparent) 0deg);
+        box-shadow: 0 0 36px color-mix(in srgb, var(--red) 55%, transparent);
       }
       .hold-ring span {
         font-family: "Orbitron", sans-serif;
@@ -315,9 +312,9 @@
         pointer-events: none;
         opacity: 0;
         background:
-          linear-gradient(28deg, transparent 49.4%, #adff2f 50%, transparent 50.6%),
-          linear-gradient(142deg, transparent 49.5%, #ff4d6d 50%, transparent 50.5%),
-          linear-gradient(75deg, transparent 49.6%, #ffffff 50%, transparent 50.4%);
+          linear-gradient(28deg, transparent 49.4%, var(--up) 50%, transparent 50.6%),
+          linear-gradient(142deg, transparent 49.5%, var(--down) 50%, transparent 50.5%),
+          linear-gradient(75deg, transparent 49.6%, var(--text) 50%, transparent 50.4%);
       }
       .fracture-lines.show { opacity: 1; }
 
@@ -328,7 +325,7 @@
         padding: 12px 22px;
         font-size: 11px;
         color: var(--muted);
-        border-top: 1px solid rgba(173, 255, 47, 0.14);
+        border-top: 1px solid color-mix(in srgb, var(--neon) 14%, transparent);
       }
       .chart-footer strong { color: var(--red); letter-spacing: 0.6px; }
       .visual-close {
@@ -336,11 +333,11 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        border: 1px solid rgba(173,255,47,.32);
+        border: 1px solid color-mix(in srgb, var(--neon) 32%, transparent);
         border-radius: 6px;
         padding: 0 12px;
         color: var(--neon);
-        background: rgba(173,255,47,.07);
+        background: color-mix(in srgb, var(--neon) 7%, transparent);
         font-size: 10px;
         font-weight: 800;
         text-transform: uppercase;
@@ -349,9 +346,9 @@
         transition: .18s ease;
       }
       .visual-close:hover {
-        color: #05070a;
+        color: var(--on-neon);
         background: var(--neon);
-        box-shadow: 0 0 24px rgba(173,255,47,.38);
+        box-shadow: 0 0 24px color-mix(in srgb, var(--neon) 38%, transparent);
       }
       .visual-close svg {
         width: 16px;
@@ -366,6 +363,9 @@
         .hud-hint { display: none; }
         .visual-close { margin-left: auto; }
       }
+          body { transition: background-color .35s ease, color .35s ease; }
+      .hive-container::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+        background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--neon) 15%, transparent), transparent 62%); transition: background .6s ease; }
     </style>
   </head>
   <body>
@@ -375,7 +375,7 @@
         <span>CoinB</span>
       </div>
       <div class="hud-hint">
-        Toca un <strong>hexágono</strong> para activar la red neuronal · <strong>Mantené 5s</strong> en el gráfico para hacerlo explotar
+        Toca un <strong>hexágono</strong> para activar la red neuronal · <strong>Mantené 3s</strong> en el gráfico para hacerlo explotar
       </div>
       <button class="visual-close" type="button" id="close-neural-visual" aria-label="Cerrar visual y volver a CoinB">
         <svg viewBox="0 0 24 24"><path d="M19 12H5M11 19l-7-7 7-7"/></svg>
@@ -389,7 +389,7 @@
 
     <canvas id="explosion-canvas"></canvas>
 
-    <!-- Chart Modal with 5s Hold-to-Explode -->
+    <!-- Chart Modal with 2s Hold-to-Explode -->
     <div class="chart-overlay" id="chart-overlay">
       <div class="chart-card" id="chart-card">
         <div class="chart-header">
@@ -410,20 +410,20 @@
           <canvas id="candle-canvas"></canvas>
           <div class="fracture-lines" id="fracture-lines"></div>
           <div class="hold-overlay" id="hold-overlay">
-            <div class="hold-ring" id="hold-ring"><span id="hold-count">3</span></div>
+            <div class="hold-ring" id="hold-ring"><span id="hold-count">2</span></div>
             <div class="hold-label">DESTRUYENDO PANEL · MANTENÉ</div>
           </div>
         </div>
 
         <div class="chart-footer">
-          <span>SINCRONIZACIÓN NEURONAL ACTIVA</span>
-          <strong>MANTENÉ PRESIONADO 5 SEGUNDOS PARA EXPLOTAR Y SALIR</strong>
+          <span id="sync-status">SINCRONIZACIÓN NEURONAL · DEMO</span>
+          <strong>MANTENÉ PRESIONADO 2 SEGUNDOS PARA EXPLOTAR Y SALIR</strong>
         </div>
       </div>
     </div>
 
     <script>
-      const COINS = [
+      const DEMO_COINS = [
         { symbol: "BTC", name: "Bitcoin", price: 94280, change: 4.82 },
         { symbol: "ETH", name: "Ethereum", price: 3420, change: 2.15 },
         { symbol: "SOL", name: "Solana", price: 218.5, change: 8.94 },
@@ -444,6 +444,7 @@
         { symbol: "MATIC", name: "Polygon", price: 0.71, change: -2.11 },
         { symbol: "TON", name: "Toncoin", price: 6.08, change: 2.94 }
       ];
+      let COINS = DEMO_COINS.map((c) => ({ ...c }));
 
       const container = document.getElementById("hive-container");
       const neuralCanvas = document.getElementById("neural-canvas");
@@ -452,6 +453,8 @@
       const eCtx = expCanvas.getContext("2d");
 
       let nodes = [];
+      let LIVE = false, VW = 0, VH = 0, candleToken = 0;
+      const TC = { up: "#adff2f", down: "#ff4d6d", text: "#edf6f1", neon: "#adff2f", light: false };
       let activeNode = null;
       let pulseActive = false;
       let pulseStart = 0;
@@ -465,8 +468,11 @@
 
         const W = container.clientWidth;
         const H = container.clientHeight;
-        neuralCanvas.width = W;
-        neuralCanvas.height = H;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        VW = W; VH = H;
+        neuralCanvas.width = W * dpr;
+        neuralCanvas.height = H * dpr;
+        nCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         expCanvas.width = window.innerWidth;
         expCanvas.height = window.innerHeight;
 
@@ -513,7 +519,7 @@
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
             radius: hexSize * 0.62,
-            color: up ? "#adff2f" : "#ff4d6d"
+            color: up ? TC.up : TC.down
           };
           btn.addEventListener("click", () => triggerNeuralOpen(nodeData));
           container.appendChild(btn);
@@ -540,8 +546,8 @@
       }
 
       function renderNeural(now) {
-        const W = neuralCanvas.width;
-        const H = neuralCanvas.height;
+        const W = VW;
+        const H = VH;
         nCtx.clearRect(0, 0, W, H);
 
         // Free-floating bubble physics with soft wall bounce & separation
@@ -590,6 +596,25 @@
           a.el.style.top = `${a.y}px`;
         }
 
+        // Malla neuronal ambiente: siempre visible, mas tenue que la del nodo activo
+        nCtx.save();
+        nCtx.lineWidth = 1;
+        nCtx.strokeStyle = TC.neon;
+        const link = nodes.length ? nodes[0].radius * 4.4 : 0;
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
+            if (d < link) {
+              nCtx.globalAlpha = (1 - d / link) * (TC.light ? 0.34 : 0.22);
+              nCtx.beginPath();
+              nCtx.moveTo(nodes[i].x, nodes[i].y);
+              nCtx.lineTo(nodes[j].x, nodes[j].y);
+              nCtx.stroke();
+            }
+          }
+        }
+        nCtx.restore();
+
         if (activeNode && nodes.length) {
           const origin = activeNode;
           const boost = pulseActive ? 1.8 : 1;
@@ -627,7 +652,7 @@
             const px = (1 - t) * (1 - t) * origin.x + 2 * (1 - t) * t * mx + t * t * a.x;
             const py = (1 - t) * (1 - t) * origin.y + 2 * (1 - t) * t * my + t * t * a.y;
             nCtx.globalAlpha = 1;
-            nCtx.fillStyle = "#ffffff";
+            nCtx.fillStyle = TC.text;
             nCtx.beginPath();
             nCtx.arc(px, py, pulseActive ? 3.5 : 2, 0, Math.PI * 2);
             nCtx.fill();
@@ -696,19 +721,20 @@
         const up = coin.change >= 0;
         document.getElementById("modal-symbol-badge").textContent = coin.symbol[0];
         document.getElementById("modal-coin-name").textContent = coin.name;
-        document.getElementById("modal-coin-sub").textContent = `${coin.symbol} · MERCADO EN VIVO`;
+        document.getElementById("modal-coin-sub").textContent = `${coin.symbol} · ${LIVE ? "MERCADO EN VIVO" : "DATOS DEMO"}`;
         document.getElementById("modal-price").textContent = `$${coin.price.toLocaleString("en-US", { minimumFractionDigits: coin.price < 10 ? 2 : 0 })}`;
         const ch = document.getElementById("modal-change");
         ch.textContent = `${up ? "+" : ""}${coin.change.toFixed(2)}%`;
-        ch.style.color = up ? "#adff2f" : "#ff4d6d";
+        ch.style.color = up ? TC.up : TC.down;
 
         card.classList.remove("shaking", "shattered");
         fracture.classList.remove("show");
         overlay.classList.add("open");
         drawDemoCandles(coin.price, up);
+        loadRealCandles(coin, up);
       }
 
-      function drawDemoCandles(basePrice, bullish) {
+      function drawDemoCandles(basePrice, bullish, realSeries) {
         const rect = stage.getBoundingClientRect();
         cCanvas.width = rect.width || 760;
         cCanvas.height = rect.height || 360;
@@ -718,8 +744,8 @@
         const count = 34;
         const step = (cCanvas.width - 80) / count;
         let last = basePrice * (bullish ? 0.94 : 1.05);
-        const series = [];
-        for (let i = 0; i < count; i++) {
+        const series = realSeries ? realSeries.slice(-count) : [];
+        for (let i = 0; !realSeries && i < count; i++) {
           const open = last;
           const delta = (Math.random() - (bullish ? 0.43 : 0.57)) * basePrice * 0.025;
           const close = open + delta;
@@ -738,7 +764,7 @@
           const yL = 26 + ((max - c.low) / span) * (cCanvas.height - 60);
           const yO = 26 + ((max - c.open) / span) * (cCanvas.height - 60);
           const yC = 26 + ((max - c.close) / span) * (cCanvas.height - 60);
-          const color = c.close >= c.open ? "#adff2f" : "#ff4d6d";
+          const color = c.close >= c.open ? TC.up : TC.down;
 
           ctx.strokeStyle = color;
           ctx.fillStyle = color;
@@ -752,11 +778,11 @@
         });
       }
 
-      /* ===== 4. 3-Second Hold-to-Shatter / Explode Mechanic ===== */
+      /* ===== 4. 2-Second Hold-to-Shatter / Explode Mechanic ===== */
       let holdTimer = 0;
       let holdRAF = 0;
       let holdStart = 0;
-      const HOLD_MS = 3000;
+      const HOLD_MS = 2000;
 
       function startHold(e) {
         if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -783,7 +809,7 @@
         card.classList.remove("shaking");
         fracture.classList.remove("show");
         holdRing.style.setProperty("--deg", "0deg");
-        holdCount.textContent = "3";
+        holdCount.textContent = "2";
       }
 
       function triggerExplosionExit() {
@@ -802,7 +828,7 @@
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed - 3,
             size: 5 + Math.random() * 10,
-            color: i % 3 === 0 ? "#ff4d6d" : i % 3 === 1 ? "#adff2f" : "#ffffff",
+            color: [TC.down, TC.up, TC.text][i % 3],
             alpha: 1,
             decay: 0.015 + Math.random() * 0.02,
             rot: Math.random() * Math.PI,
@@ -840,9 +866,81 @@
         else window.location.href = "index.html";
       });
 
-      window.addEventListener("resize", buildHive);
+      /* ===== 5. Tema, mercado y datos en vivo ===== */
+      function readStoredTheme() {
+        try { const v = JSON.parse(localStorage.getItem("coinb-theme")); if (v === "light" || v === "dark") return v; } catch {}
+        return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      function refreshTheme() {
+        const light = readStoredTheme() === "light";
+        const avg = COINS.reduce((sum, c) => sum + c.change, 0) / (COINS.length || 1);
+        document.body.classList.toggle("theme-light", light);
+        document.body.classList.toggle("market-bear", avg < 0);
+        const cs = getComputedStyle(document.body);
+        const read = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
+        TC.up = read("--up", TC.up); TC.down = read("--down", TC.down); TC.text = read("--text", TC.text); TC.neon = read("--neon", TC.neon);
+        TC.light = light;
+        nodes.forEach((n) => { n.color = n.coin.change >= 0 ? TC.up : TC.down; });
+      }
+      window.addEventListener("storage", (e) => { if (e.key === "coinb-theme") refreshTheme(); });
+
+      function applyCoins(next) {
+        const same = nodes.length === next.length && next.every((c, i) => c.symbol === nodes[i].coin.symbol);
+        COINS = next;
+        if (same) {
+          nodes.forEach((n, i) => {
+            const c = next[i], up = c.change >= 0;
+            n.coin = c;
+            n.el.classList.toggle("up", up); n.el.classList.toggle("down", !up);
+            n.el.querySelector("span").textContent = `${up ? "+" : ""}${c.change.toFixed(2)}%`;
+          });
+        } else buildHive();
+        refreshTheme();
+      }
+      async function loadLive() {
+        if (document.hidden) return;
+        try {
+          const r = await fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=19&page=1&price_change_percentage=24h");
+          if (!r.ok) throw new Error(r.status);
+          const data = await r.json();
+          const next = (Array.isArray(data) ? data : []).map((c) => ({ id: c.id, symbol: String(c.symbol).toUpperCase(), name: c.name, price: c.current_price, change: Number(c.price_change_percentage_24h) || 0 }))
+            .filter((c) => Number.isFinite(c.price));
+          if (next.length < 7) throw new Error("pocos datos");
+          LIVE = true;
+          applyCoins(next);
+          document.getElementById("sync-status").textContent = "SINCRONIZACIÓN NEURONAL · EN VIVO";
+        } catch {
+          if (!LIVE) document.getElementById("sync-status").textContent = "SINCRONIZACIÓN NEURONAL · DEMO (SIN CONEXIÓN)";
+        }
+      }
+      async function loadRealCandles(coin, up) {
+        if (!coin.id) return;
+        const token = ++candleToken;
+        try {
+          const r = await fetch(`https://api.coingecko.com/api/v3/coins/${coin.id}/ohlc?vs_currency=usd&days=1`);
+          if (!r.ok) return;
+          const d = await r.json();
+          if (token !== candleToken || !Array.isArray(d) || d.length < 5) return;
+          drawDemoCandles(coin.price, up, d.map(([, open, high, low, close]) => ({ open, high, low, close })));
+        } catch {}
+      }
+
+      let resizeTimer, lastW = window.innerWidth, lastH = window.innerHeight;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (window.innerWidth !== lastW || Math.abs(window.innerHeight - lastH) > 150) {
+            lastW = window.innerWidth; lastH = window.innerHeight;
+            buildHive(); refreshTheme();
+          }
+        }, 200);
+      });
+      refreshTheme();
       buildHive();
+      refreshTheme();
       requestAnimationFrame(renderNeural);
+      loadLive();
+      setInterval(loadLive, 60000);
     </script>
   </body>
 </html>

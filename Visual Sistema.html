@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CoinB — Sistema Solar Cripto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #05070a;
+        --neon: #adff2f;
+        --red: #ff4d6d;
+        --text: #edf6f1;
+        --muted: #718079;
+      }
+
+      * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        overflow: hidden;
+      }
+
+      /* ===== Topbar HUD ===== */
+      .hud-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 22px;
+        border-bottom: 1px solid rgba(173, 255, 47, 0.16);
+        background: rgba(5, 7, 10, 0.88);
+        backdrop-filter: blur(12px);
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 30;
+      }
+      .hud-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: "Orbitron", sans-serif;
+        font-weight: 900;
+        font-size: 19px;
+        letter-spacing: 1px;
+        color: var(--neon);
+        text-shadow: 0 0 18px rgba(173, 255, 47, 0.45);
+      }
+      .hud-hex-logo {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        clip-path: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
+        background: var(--neon);
+        color: #05070a;
+        font-weight: 900;
+        font-size: 13px;
+      }
+      .hud-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .hud-btn {
+        border: 1px solid rgba(173, 255, 47, 0.32);
+        background: rgba(173, 255, 47, 0.08);
+        color: var(--text);
+        font-family: "Orbitron", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        padding: 8px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-transform: uppercase;
+      }
+      .hud-btn:hover, .hud-btn.active {
+        background: var(--neon);
+        color: #05070a;
+        box-shadow: 0 0 18px rgba(173, 255, 47, 0.45);
+      }
+
+      /* ===== Space Canvas ===== */
+      #space-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        display: block;
+        cursor: grab;
+      }
+      #space-canvas:active { cursor: grabbing; }
+
+      /* ===== Floating Bottom Legend / Hint ===== */
+      .hud-legend {
+        position: fixed;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 25;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        border: 1px solid rgba(173, 255, 47, 0.2);
+        background: rgba(5, 7, 10, 0.82);
+        backdrop-filter: blur(10px);
+        font-size: 11px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .legend-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .legend-dot.sun { background: #adff2f; box-shadow: 0 0 10px #adff2f; }
+      .legend-dot.planet { background: #edf6f1; box-shadow: 0 0 8px #edf6f1; }
+      .legend-dot.star { background: #7ef9ff; box-shadow: 0 0 8px #7ef9ff; }
+      .legend-dot.meteor { background: #ff4d6d; box-shadow: 0 0 8px #ff4d6d; }
+
+      /* ===== Tooltip on Hover ===== */
+      #space-tooltip {
+        position: fixed;
+        z-index: 35;
+        pointer-events: none;
+        padding: 8px 12px;
+        border-radius: 6px;
+        border: 1px solid rgba(173, 255, 47, 0.35);
+        background: rgba(7, 11, 15, 0.94);
+        font-size: 11px;
+        opacity: 0;
+        transform: translate(-50%, -120%);
+        transition: opacity 0.14s ease;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      }
+      #space-tooltip.show { opacity: 1; }
+      #space-tooltip strong {
+        display: block;
+        font-family: "Orbitron", sans-serif;
+        font-size: 12px;
+        margin-bottom: 2px;
+      }
+
+      /* ===== Chart Modal Overlay ===== */
+      .chart-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        background: rgba(3, 6, 8, 0.78);
+        backdrop-filter: blur(10px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+      }
+      .chart-overlay.open { opacity: 1; pointer-events: auto; }
+      .chart-card {
+        position: relative;
+        width: min(780px, 100%);
+        border-radius: 10px;
+        border: 1px solid rgba(173, 255, 47, 0.35);
+        background: linear-gradient(160deg, rgba(11, 18, 22, 0.96), rgba(5, 8, 11, 0.98));
+        box-shadow: 0 0 60px rgba(173, 255, 47, 0.15), 0 24px 80px rgba(0, 0, 0, 0.7);
+        overflow: hidden;
+      }
+      .chart-card.shaking { animation: hud-shake 0.1s infinite; }
+      @keyframes hud-shake {
+        0% { transform: translate(1px, -1px); }
+        25% { transform: translate(-2px, 1px); }
+        50% { transform: translate(2px, 2px); }
+        75% { transform: translate(-1px, -2px); }
+        100% { transform: translate(0, 0); }
+      }
+      .chart-card.shattered { animation: card-implode 0.55s cubic-bezier(0.15, 0.85, 0.2, 1) forwards; }
+      @keyframes card-implode {
+        0% { filter: brightness(1); transform: scale(1); opacity: 1; }
+        25% { filter: brightness(2.6) saturate(2); transform: scale(1.04); opacity: 1; }
+        100% { filter: blur(10px) brightness(0.2); transform: scale(0.55) rotate(-3deg); opacity: 0; }
+      }
+      .chart-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        border-bottom: 1px solid rgba(173, 255, 47, 0.14);
+      }
+      .chart-title { display: flex; align-items: center; gap: 12px; }
+      .chart-title h2 { margin: 0; font-family: "Orbitron", sans-serif; font-size: 18px; }
+      .chart-title span { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+      .chart-price-box { text-align: right; }
+      .chart-price-box strong { display: block; font-family: "Orbitron", sans-serif; font-size: 20px; }
+      .chart-price-box span { font-size: 12px; font-weight: 800; }
+      .chart-stage {
+        position: relative;
+        height: 330px;
+        cursor: pointer;
+        background:
+          linear-gradient(rgba(173, 255, 47, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(173, 255, 47, 0.03) 1px, transparent 1px);
+        background-size: 38px 38px;
+      }
+      #candle-canvas { width: 100%; height: 100%; display: block; }
+      .hold-overlay {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 10px;
+        background: radial-gradient(circle, rgba(255, 77, 109, 0.16), rgba(5, 7, 10, 0.5) 68%);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s ease;
+      }
+      .hold-overlay.active { opacity: 1; }
+      .hold-ring {
+        --deg: 0deg;
+        width: 90px;
+        height: 90px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(circle, rgba(5, 8, 11, 0.94) 58%, transparent 60%),
+          conic-gradient(var(--red) var(--deg), rgba(255, 77, 109, 0.15) 0deg);
+        box-shadow: 0 0 32px rgba(255, 77, 109, 0.55);
+      }
+      .hold-ring span { font-family: "Orbitron", sans-serif; font-size: 30px; font-weight: 900; color: #fff; }
+      .hold-label { font-family: "Orbitron", sans-serif; font-size: 10px; letter-spacing: 2px; color: #ffccd6; }
+      .chart-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 20px;
+        font-size: 10px;
+        color: var(--muted);
+        border-top: 1px solid rgba(173, 255, 47, 0.14);
+      }
+      .chart-footer strong { color: var(--red); letter-spacing: 0.5px; }
+
+      #explosion-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 90;
+        pointer-events: none;
+      }
+
+      @media (max-width: 640px) {
+        .hud-legend { gap: 10px; padding: 7px 12px; font-size: 9px; }
+        .hud-brand { font-size: 15px; }
+        .hud-btn { font-size: 9px; padding: 7px 9px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hud-bar">
+      <div class="hud-brand">
+        <div class="hud-hex-logo">B</div>
+        <span>CoinB</span>
+      </div>
+      <div class="hud-controls">
+        <button class="hud-btn active" id="btn-solar" type="button">Sistema Solar</button>
+        <button class="hud-btn" id="btn-explore" type="button">Explorar Galaxia</button>
+        <button class="hud-btn" id="btn-reset" type="button">Centrar</button>
+      </div>
+    </header>
+
+    <canvas id="space-canvas"></canvas>
+    <div id="space-tooltip"></div>
+
+    <div class="hud-legend">
+      <span class="legend-item"><i class="legend-dot sun"></i>BTC (Sol)</span>
+      <span class="legend-item"><i class="legend-dot planet"></i>Planetas</span>
+      <span class="legend-item"><i class="legend-dot star"></i>Estrellas (Altcoins)</span>
+      <span class="legend-item"><i class="legend-dot meteor"></i>Meteoritos (Volátiles)</span>
+    </div>
+
+    <canvas id="explosion-canvas"></canvas>
+
+    <!-- Chart Modal with 2s Hold-to-Explode -->
+    <div class="chart-overlay" id="chart-overlay">
+      <div class="chart-card" id="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">
+            <div class="hud-hex-logo" id="modal-symbol-badge">B</div>
+            <div>
+              <h2 id="modal-coin-name">Bitcoin</h2>
+              <span id="modal-coin-sub">BTC · ESTRELLA CENTRAL</span>
+            </div>
+          </div>
+          <div class="chart-price-box">
+            <strong id="modal-price">$94,280.00</strong>
+            <span id="modal-change">+4.82%</span>
+          </div>
+        </div>
+        <div class="chart-stage" id="chart-stage">
+          <canvas id="candle-canvas"></canvas>
+          <div class="hold-overlay" id="hold-overlay">
+            <div class="hold-ring" id="hold-ring"><span id="hold-count">2</span></div>
+            <div class="hold-label">DESTRUYENDO PANEL · MANTENÉ</div>
+          </div>
+        </div>
+        <div class="chart-footer">
+          <span id="modal-category">ÓRBITA PRINCIPAL</span>
+          <strong>MANTENÉ PRESIONADO 2S PARA EXPLOTAR Y SALIR</strong>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const canvas = document.getElementById("space-canvas");
+      const ctx = canvas.getContext("2d");
+      const expCanvas = document.getElementById("explosion-canvas");
+      const eCtx = expCanvas.getContext("2d");
+      const tooltip = document.getElementById("space-tooltip");
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let zoom = 1;
+      let targetZoom = 1;
+      let hoveredBody = null;
+      let particles = [];
+
+      // Background ambient stars
+      const bgStars = Array.from({ length: 180 }, () => ({
+        x: (Math.random() - 0.5) * 2600,
+        y: (Math.random() - 0.5) * 1800,
+        r: Math.random() * 1.4 + 0.3,
+        alpha: Math.random() * 0.65 + 0.2,
+        twinkle: Math.random() * Math.PI * 2
+      }));
+
+      // Solar system bodies: Sun (BTC) + Orbiting Planets
+      const planets = [
+        { symbol: "BTC", name: "Bitcoin", type: "Sol Central", price: 94280, change: 4.82, radius: 44, orbit: 0, speed: 0, angle: 0, color: "#adff2f" },
+        { symbol: "ETH", name: "Ethereum", type: "Planeta", price: 3420, change: 2.15, radius: 22, orbit: 108, speed: 0.0085, angle: 0.4, color: "#7c8cff", ring: true },
+        { symbol: "SOL", name: "Solana", type: "Planeta", price: 218.5, change: 8.94, radius: 18, orbit: 162, speed: 0.0062, angle: 2.1, color: "#adff2f" },
+        { symbol: "BNB", name: "BNB", type: "Planeta", price: 692.3, change: -1.42, radius: 19, orbit: 218, speed: 0.0046, angle: 4.2, color: "#ff4d6d", ring: true },
+        { symbol: "XRP", name: "Ripple", type: "Planeta", price: 2.48, change: 6.12, radius: 15, orbit: 272, speed: 0.0036, angle: 5.5, color: "#7ef9ff" },
+        { symbol: "ADA", name: "Cardano", type: "Planeta", price: 1.09, change: -2.85, radius: 14, orbit: 326, speed: 0.0029, angle: 1.3, color: "#ff4d6d" }
+      ];
+
+      // Deep space expansion: Altcoin Stars
+      const stars = [
+        { symbol: "LINK", name: "Chainlink", price: 24.4, change: 5.33 },
+        { symbol: "AVAX", name: "Avalanche", price: 46.2, change: 3.71 },
+        { symbol: "DOT", name: "Polkadot", price: 8.91, change: 1.66 },
+        { symbol: "SUI", name: "Sui", price: 4.12, change: 11.4 },
+        { symbol: "NEAR", name: "NEAR", price: 6.72, change: -0.94 },
+        { symbol: "ARB", name: "Arbitrum", price: 1.18, change: 4.02 },
+        { symbol: "OP", name: "Optimism", price: 2.34, change: -1.78 },
+        { symbol: "INJ", name: "Injective", price: 29.8, change: 7.21 },
+        { symbol: "ATOM", name: "Cosmos", price: 9.15, change: -3.12 },
+        { symbol: "TON", name: "Toncoin", price: 6.08, change: 2.94 }
+      ].map((coin, i, arr) => {
+        const angle = (i / arr.length) * Math.PI * 2 + Math.random() * 0.35;
+        const dist = 420 + (i % 3) * 85 + Math.random() * 45;
+        return {
+          ...coin,
+          type: "Estrella (Altcoin)",
+          orbit: dist,
+          angle,
+          speed: 0.0012 + (i % 3) * 0.0004,
+          radius: 9 + (i % 2) * 3,
+          color: coin.change >= 0 ? "#7ef9ff" : "#ff4d6d"
+        };
+      });
+
+      // Volatile Meme / Fast-Moving Meteorites
+      const meteors = [
+        { symbol: "DOGE", name: "Dogecoin", price: 0.39, change: -4.18 },
+        { symbol: "SHIB", name: "Shiba Inu", price: 0.000024, change: 14.2 },
+        { symbol: "PEPE", name: "Pepe", price: 0.000019, change: 22.8 },
+        { symbol: "BONK", name: "Bonk", price: 0.000038, change: -7.6 },
+        { symbol: "WIF", name: "dogwifhat", price: 2.84, change: 9.5 }
+      ].map((coin, i) => ({
+        ...coin,
+        type: "Meteorito (Volátil)",
+        x: (Math.random() - 0.5) * 1100,
+        y: (Math.random() - 0.5) * 760,
+        vx: (Math.random() > 0.5 ? 1 : -1) * (0.9 + Math.random() * 0.8),
+        vy: (Math.random() - 0.5) * 0.7,
+        radius: 10,
+        color: coin.change >= 0 ? "#adff2f" : "#ff4d6d"
+      }));
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = W;
+        canvas.height = H;
+        expCanvas.width = W;
+        expCanvas.height = H;
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      // Zoom buttons & wheel
+      const btnSolar = document.getElementById("btn-solar");
+      const btnExplore = document.getElementById("btn-explore");
+      const btnReset = document.getElementById("btn-reset");
+
+      btnSolar.addEventListener("click", () => {
+        targetZoom = 1;
+        btnSolar.classList.add("active");
+        btnExplore.classList.remove("active");
+      });
+      btnExplore.addEventListener("click", () => {
+        targetZoom = 0.56;
+        btnExplore.classList.add("active");
+        btnSolar.classList.remove("active");
+      });
+      btnReset.addEventListener("click", () => {
+        targetZoom = 1;
+        btnSolar.classList.add("active");
+        btnExplore.classList.remove("active");
+      });
+
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        targetZoom = Math.max(0.42, Math.min(1.5, targetZoom - e.deltaY * 0.0008));
+        btnExplore.classList.toggle("active", targetZoom < 0.8);
+        btnSolar.classList.toggle("active", targetZoom >= 0.8);
+      }, { passive: false });
+
+      function getWorldPos(body) {
+        if (body.orbit !== undefined) {
+          return {
+            x: Math.cos(body.angle) * body.orbit,
+            y: Math.sin(body.angle) * body.orbit
+          };
+        }
+        return { x: body.x, y: body.y };
+      }
+
+      function worldToScreen(wx, wy) {
+        return {
+          x: W / 2 + wx * zoom,
+          y: H / 2 + wy * zoom
+        };
+      }
+
+      function draw(now) {
+        zoom += (targetZoom - zoom) * 0.06;
+        ctx.fillStyle = "#05070a";
+        ctx.fillRect(0, 0, W, H);
+
+        // Ambient twinkling stars
+        bgStars.forEach(s => {
+          const sx = W / 2 + s.x * (0.35 + zoom * 0.35);
+          const sy = H / 2 + s.y * (0.35 + zoom * 0.35);
+          const a = s.alpha * (0.65 + 0.35 * Math.sin(now * 0.002 + s.twinkle));
+          ctx.fillStyle = `rgba(237, 246, 241, ${a})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Draw orbital rings
+        planets.forEach(p => {
+          if (p.orbit <= 0) return;
+          ctx.strokeStyle = "rgba(173, 255, 47, 0.12)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(W / 2, H / 2, p.orbit * zoom, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        // Outer galaxy ring
+        ctx.strokeStyle = "rgba(126, 249, 255, 0.08)";
+        ctx.setLineDash([6, 10]);
+        ctx.beginPath();
+        ctx.arc(W / 2, H / 2, 460 * zoom, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Update & draw Planets + Sun
+        planets.forEach(p => {
+          p.angle += p.speed;
+          const pos = getWorldPos(p);
+          const sp = worldToScreen(pos.x, pos.y);
+          const r = p.radius * zoom;
+
+          ctx.save();
+          if (p.orbit === 0) {
+            // Central Sun Glow (Bitcoin)
+            const grad = ctx.createRadialGradient(sp.x, sp.y, r * 0.2, sp.x, sp.y, r * 2.4);
+            grad.addColorStop(0, "rgba(173, 255, 47, 0.95)");
+            grad.addColorStop(0.45, "rgba(173, 255, 47, 0.28)");
+            grad.addColorStop(1, "rgba(173, 255, 47, 0)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, r * 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = hoveredBody === p ? 28 : 14;
+          }
+
+          // Saturn-style ring
+          if (p.ring) {
+            ctx.strokeStyle = p.color;
+            ctx.globalAlpha = 0.55;
+            ctx.lineWidth = 2 * zoom;
+            ctx.beginPath();
+            ctx.ellipse(sp.x, sp.y, r * 1.75, r * 0.55, -0.35, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Symbol label inside planet
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#05070a";
+          ctx.font = `900 ${Math.max(8, r * 0.5)}px Orbitron, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(p.symbol, sp.x, sp.y);
+          ctx.restore();
+        });
+
+        // Update & draw Altcoin Stars (outer galaxy)
+        stars.forEach(s => {
+          s.angle += s.speed;
+          const pos = getWorldPos(s);
+          const sp = worldToScreen(pos.x, pos.y);
+          const r = s.radius * zoom;
+
+          ctx.save();
+          ctx.shadowColor = s.color;
+          ctx.shadowBlur = hoveredBody === s ? 26 : 12;
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          for (let i = 0; i < 4; i++) {
+            const a = (i * Math.PI) / 2 + now * 0.0006;
+            const ox = sp.x + Math.cos(a) * r * 1.4;
+            const oy = sp.y + Math.sin(a) * r * 1.4;
+            const ix = sp.x + Math.cos(a + Math.PI / 4) * r * 0.45;
+            const iy = sp.y + Math.sin(a + Math.PI / 4) * r * 0.45;
+            if (i === 0) ctx.moveTo(ox, oy);
+            else ctx.lineTo(ox, oy);
+            ctx.lineTo(ix, iy);
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#edf6f1";
+          ctx.font = `700 ${Math.max(9, 11 * zoom)}px Orbitron, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText(s.symbol, sp.x, sp.y - r * 1.9);
+          ctx.restore();
+        });
+
+        // Update & draw Meteorites with glowing tails
+        meteors.forEach(m => {
+          m.x += m.vx;
+          m.y += m.vy;
+          if (Math.abs(m.x) > 760) m.vx *= -1;
+          if (Math.abs(m.y) > 520) m.vy *= -1;
+
+          const sp = worldToScreen(m.x, m.y);
+          const r = m.radius * zoom;
+
+          ctx.save();
+          // Glowing comet tail
+          const tailGrad = ctx.createLinearGradient(sp.x, sp.y, sp.x - m.vx * 42 * zoom, sp.y - m.vy * 42 * zoom);
+          tailGrad.addColorStop(0, m.color);
+          tailGrad.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.strokeStyle = tailGrad;
+          ctx.lineWidth = r * 1.1;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(sp.x, sp.y);
+          ctx.lineTo(sp.x - m.vx * 42 * zoom, sp.y - m.vy * 42 * zoom);
+          ctx.stroke();
+
+          // Meteorite rock head
+          ctx.fillStyle = m.color;
+          ctx.shadowColor = m.color;
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#edf6f1";
+          ctx.font = `700 ${Math.max(9, 10 * zoom)}px Orbitron, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText(m.symbol, sp.x, sp.y - r - 8);
+          ctx.restore();
+        });
+
+        // Update explosion shards
+        eCtx.clearRect(0, 0, expCanvas.width, expCanvas.height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.2;
+          p.alpha -= p.decay;
+          p.rot += p.vrot;
+          if (p.alpha <= 0) { particles.splice(i, 1); continue; }
+          eCtx.save();
+          eCtx.translate(p.x, p.y);
+          eCtx.rotate(p.rot);
+          eCtx.globalAlpha = p.alpha;
+          eCtx.fillStyle = p.color;
+          eCtx.beginPath();
+          eCtx.moveTo(0, -p.size);
+          eCtx.lineTo(p.size, p.size * 0.7);
+          eCtx.lineTo(-p.size, p.size * 0.7);
+          eCtx.closePath();
+          eCtx.fill();
+          eCtx.restore();
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      // Hit testing for hover & click
+      function findBody(mx, my) {
+        const all = [...meteors, ...stars, ...planets];
+        for (const body of all) {
+          const pos = getWorldPos(body);
+          const sp = worldToScreen(pos.x, pos.y);
+          const hitR = Math.max(18, body.radius * zoom * 1.4);
+          if (Math.hypot(mx - sp.x, my - sp.y) <= hitR) return body;
+        }
+        return null;
+      }
+
+      canvas.addEventListener("pointermove", (e) => {
+        const body = findBody(e.clientX, e.clientY);
+        hoveredBody = body;
+        if (body) {
+          const up = body.change >= 0;
+          tooltip.style.left = `${e.clientX}px`;
+          tooltip.style.top = `${e.clientY}px`;
+          tooltip.innerHTML = `
+            <strong style="color:${up ? "#adff2f" : "#ff4d6d"}">${body.name} (${body.symbol})</strong>
+            <span>${body.type} · ${up ? "+" : ""}${body.change.toFixed(2)}%</span>
+          `;
+          tooltip.classList.add("show");
+          canvas.style.cursor = "pointer";
+        } else {
+          tooltip.classList.remove("show");
+          canvas.style.cursor = "grab";
+        }
+      });
+
+      canvas.addEventListener("click", (e) => {
+        const body = findBody(e.clientX, e.clientY);
+        if (body) openChartModal(body);
+      });
+
+      // Modal & 2s Hold-to-Explode
+      const overlay = document.getElementById("chart-overlay");
+      const card = document.getElementById("chart-card");
+      const stage = document.getElementById("chart-stage");
+      const holdOverlay = document.getElementById("hold-overlay");
+      const holdRing = document.getElementById("hold-ring");
+      const holdCount = document.getElementById("hold-count");
+      const cCanvas = document.getElementById("candle-canvas");
+
+      function openChartModal(body) {
+        const up = body.change >= 0;
+        document.getElementById("modal-symbol-badge").textContent = body.symbol[0];
+        document.getElementById("modal-coin-name").textContent = body.name;
+        document.getElementById("modal-coin-sub").textContent = `${body.symbol} · ${body.type}`;
+        document.getElementById("modal-category").textContent = body.type.toUpperCase();
+        document.getElementById("modal-price").textContent = `$${body.price < 0.01 ? body.price.toFixed(6) : body.price.toLocaleString("en-US", { minimumFractionDigits: body.price < 10 ? 2 : 0 })}`;
+        const ch = document.getElementById("modal-change");
+        ch.textContent = `${up ? "+" : ""}${body.change.toFixed(2)}%`;
+        ch.style.color = up ? "#adff2f" : "#ff4d6d";
+        card.classList.remove("shaking", "shattered");
+        overlay.classList.add("open");
+        drawDemoCandles(body.price, up);
+      }
+
+      function drawDemoCandles(basePrice, bullish) {
+        const rect = stage.getBoundingClientRect();
+        cCanvas.width = rect.width || 720;
+        cCanvas.height = rect.height || 330;
+        const cCtx = cCanvas.getContext("2d");
+        cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+
+        const count = 32;
+        const step = (cCanvas.width - 70) / count;
+        let last = basePrice * (bullish ? 0.94 : 1.05);
+        const series = [];
+        for (let i = 0; i < count; i++) {
+          const open = last;
+          const delta = (Math.random() - (bullish ? 0.43 : 0.57)) * basePrice * 0.03;
+          const close = open + delta;
+          series.push({ open, high: Math.max(open, close) + Math.random() * basePrice * 0.01, low: Math.min(open, close) - Math.random() * basePrice * 0.01, close });
+          last = close;
+        }
+        const max = Math.max(...series.map(c => c.high));
+        const min = Math.min(...series.map(c => c.low));
+        const span = max - min || 1;
+        series.forEach((c, i) => {
+          const x = 35 + i * step + step / 2;
+          const yH = 24 + ((max - c.high) / span) * (cCanvas.height - 54);
+          const yL = 24 + ((max - c.low) / span) * (cCanvas.height - 54);
+          const yO = 24 + ((max - c.open) / span) * (cCanvas.height - 54);
+          const yC = 24 + ((max - c.close) / span) * (cCanvas.height - 54);
+          const color = c.close >= c.open ? "#adff2f" : "#ff4d6d";
+          cCtx.strokeStyle = color;
+          cCtx.fillStyle = color;
+          cCtx.lineWidth = 2;
+          cCtx.beginPath();
+          cCtx.moveTo(x, yH);
+          cCtx.lineTo(x, yL);
+          cCtx.stroke();
+          cCtx.fillRect(x - step * 0.28, Math.min(yO, yC), step * 0.56, Math.max(3, Math.abs(yC - yO)));
+        });
+      }
+
+      let holdTimer = 0, holdRAF = 0, holdStart = 0;
+      const HOLD_MS = 2000;
+
+      function startHold(e) {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        holdStart = performance.now();
+        holdOverlay.classList.add("active");
+        card.classList.add("shaking");
+        const tick = (now) => {
+          const elapsed = now - holdStart;
+          const p = Math.min(1, elapsed / HOLD_MS);
+          holdRing.style.setProperty("--deg", `${p * 360}deg`);
+          holdCount.textContent = String(Math.max(1, Math.ceil((HOLD_MS - elapsed) / 1000)));
+          if (p < 1) holdRAF = requestAnimationFrame(tick);
+        };
+        holdRAF = requestAnimationFrame(tick);
+        holdTimer = setTimeout(() => {
+          cancelHold();
+          const rect = card.getBoundingClientRect();
+          for (let i = 0; i < 85; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 4 + Math.random() * 14;
+            particles.push({
+              x: rect.left + rect.width / 2,
+              y: rect.top + rect.height / 2,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 3,
+              size: 5 + Math.random() * 9,
+              color: i % 3 === 0 ? "#ff4d6d" : i % 3 === 1 ? "#adff2f" : "#7ef9ff",
+              alpha: 1,
+              decay: 0.015 + Math.random() * 0.02,
+              rot: Math.random() * Math.PI,
+              vrot: (Math.random() - 0.5) * 0.35
+            });
+          }
+          card.classList.add("shattered");
+          setTimeout(() => {
+            overlay.classList.remove("open");
+            card.classList.remove("shattered");
+          }, 680);
+        }, HOLD_MS);
+      }
+
+      function cancelHold() {
+        clearTimeout(holdTimer);
+        cancelAnimationFrame(holdRAF);
+        holdOverlay.classList.remove("active");
+        card.classList.remove("shaking");
+        holdRing.style.setProperty("--deg", "0deg");
+        holdCount.textContent = "2";
+      }
+
+      stage.addEventListener("pointerdown", startHold);
+      stage.addEventListener("pointerup", cancelHold);
+      stage.addEventListener("pointerleave", cancelHold);
+      stage.addEventListener("pointercancel", cancelHold);
+      stage.addEventListener("contextmenu", e => e.preventDefault());
+
+      requestAnimationFrame(draw);
+    </script>
+  </body>
+</html>

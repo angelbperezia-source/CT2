@@ -1235,6 +1235,19 @@ body, body.theme-light { background-image: none !important; }
   font-weight: 900;
 }
 .visual-placeholder h3 { margin: 4px 0 0; font-size: 14px; }
+.visual-feature-system {
+  background:
+    radial-gradient(circle at 82% 48%, color-mix(in srgb, var(--purple) 16%, transparent), transparent 30%),
+    linear-gradient(160deg, rgba(11,18,22,.92), rgba(5,8,11,.98));
+  border-color: color-mix(in srgb, var(--purple) 32%, var(--line));
+}
+.visual-feature-system > div { z-index: 2; }
+.system-launch {
+  height: 34px;
+  margin-top: 10px;
+  padding: 0 12px;
+  font-size: 9px;
+}
 .visual-placeholder i {
   width: 44px;
   height: 44px;
