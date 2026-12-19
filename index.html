@@ -4,7 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#090d18" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Coinly" />
     <title>Coinly — Cripto</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -15,7 +22,7 @@
       <aside class="sidebar">
         <a class="brand" href="#" aria-label="Coinly inicio">
           <span class="brand-mark">
-            <svg viewBox="0 0 24 24"><path d="M12 3 21 8v8l-9 5-9-5V8l9-5Z"/><path d="m8 9 4-2 4 2v6l-4 2-4-2V9Z"/></svg>
+            <img src="logo.jpeg" alt="" />
           </span>
           <span>Coinly</span>
         </a>
@@ -70,6 +77,10 @@
             <button class="theme-button" type="button" id="theme-toggle" aria-label="Cambiar tema" title="Cambiar tema">
               <svg class="theme-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/></svg>
               <svg class="theme-moon" viewBox="0 0 24 24"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5Z"/></svg>
+            </button>
+            <button class="install-button" type="button" id="install-app" hidden aria-label="Instalar Coinly">
+              <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+              <span>Instalar</span>
             </button>
             <button class="primary-button" type="button" id="open-trade">
               <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>

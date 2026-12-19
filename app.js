@@ -771,4 +771,45 @@ document.querySelector("#mark-read").addEventListener("click", () => {
 updateCryptoNews();
 window.setInterval(updateCryptoNews, 15 * 60_000);
 
+const installButton = document.querySelector("#install-app");
+let deferredInstallPrompt = null;
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+const isAppleMobile = /iPad|iPhone|iPod/.test(window.navigator.userAgent) ||
+  (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
+
+if (!isStandalone) {
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installButton.hidden = false;
+  });
+
+  if (isAppleMobile) installButton.hidden = false;
+}
+
+installButton.addEventListener("click", async () => {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+    return;
+  }
+
+  if (isAppleMobile) {
+    showToast("En Safari: pulsa Compartir y luego «Agregar a inicio»");
+  }
+});
+
+window.addEventListener("appinstalled", () => {
+  installButton.hidden = true;
+  showToast("Coinly instalada correctamente");
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
 go("Resumen");
